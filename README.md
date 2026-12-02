@@ -117,6 +117,10 @@ When a template changes, the installer names the pending work: apply the entries
 
 Use `--dry-run` first if you want to see exactly what would change before committing.
 
+### Upgrade from 0.13 to 0.14
+
+0.14.0 adds a writing-style reference and one paragraph in `CLAUDE.md`. The installer does not write that paragraph. Follow [Upgrade from 0.13 to 0.14](docs/upgrade-0.13-to-0.14.md). That page covers the tag, the dry-run, the paragraph, skipped files, and a project writing-style file.
+
 ### Manual install fallback
 
 If the script doesn't fit your environment, copy `pack/skills/*`, `pack/agents/*`, `pack/commands/*`, and `pack/references/*` into the target's `.claude/` subdirectories; copy `pack/hooks/doc-drift-detector.py` to `.claude/hooks/` and `chmod +x` it; create or merge `.claude/settings.json` from `pack/hooks/settings.json.fragment`, replacing its `{{PYTHON}}` placeholder with whatever launches Python 3.9+ on your machine (`python3`, `python`, or `py -3`); copy `pack/state.md.template` to `.claude/state.md`; and start `CLAUDE.md` from `pack/CLAUDE.md.template`. Skipping the manifest is fine; you just lose customization detection on future updates.
