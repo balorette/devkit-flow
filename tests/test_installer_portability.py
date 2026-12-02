@@ -415,5 +415,142 @@ class TestEndToEndInstall(unittest.TestCase):
                             "hook is not executable")
 
 
+def combined_text(proc: subprocess.CompletedProcess) -> str:
+    return (proc.stdout + proc.stderr).decode("utf-8", "replace")
+
+
+class TestTargetAndStdinGuards(unittest.TestCase):
+    """Three unhelpful installer failures, from a 0.14.0 install trial.
+
+    1. A missing path, and a path that is not a directory, died inside
+       ``cd`` (install.sh's ``TARGET=$(cd "$TARGET" && pwd)``) before the
+       following existence check could speak. ``set -e`` aborts on that
+       assignment, so the only diagnostic was bash's own ``cd:`` line.
+       Asserting "the path appears and the status is non-zero" would still
+       pass on that output — the ``cd:`` line already contains both — so
+       these tests also require the explanatory wording and forbid ``cd:``.
+
+    2. A directory that is not a git work tree installed in fresh mode,
+       recorded mainline ``main``, and said nothing. The README already
+       says the workflow commands assume a git repo. The chosen behavior
+       is a warning that names ``/feature-start`` and ``git init``, then
+       the install continues (exit 0, manifest written). Exit 0 alone is
+       the old behavior, so the warning text is what makes this fail
+       before the fix.
+
+    3. An update whose plan needs confirmation, with stdin not a terminal
+       and no ``--yes``, stopped after ``Proceed with update? [y/N]``
+       (no newline, no guidance). ``read`` hit EOF and ``set -e`` exited 1.
+       Exit 1 alone is that old outcome. The test requires a message that
+       names ``--yes``, and ``--yes`` must apply the plan with no prompt.
+    """
+
+    def _run(self, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [BASH, str(INSTALL), *args],
+            capture_output=True, check=False, stdin=subprocess.DEVNULL, env=env,
+        )
+
+    @needs_bash
+    def test_missing_target_names_the_path_and_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td).resolve() / "does-not-exist"
+            proc = self._run(str(missing), "--dry-run")
+        text = combined_text(proc)
+        self.assertNotEqual(proc.returncode, 0, text)
+        self.assertIn(str(missing), text)
+        self.assertIn("target path does not exist", text)
+        self.assertNotIn("cd:", text, "fell through to the raw cd error:\n" + text)
+
+    @needs_bash
+    def test_non_directory_target_names_the_path_and_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as td:
+            not_dir = Path(td).resolve() / "not-a-directory"
+            not_dir.write_text("x")
+            proc = self._run(str(not_dir), "--dry-run")
+        text = combined_text(proc)
+        self.assertNotEqual(proc.returncode, 0, text)
+        self.assertIn(str(not_dir), text)
+        self.assertIn("target path is not a directory", text)
+        self.assertNotIn("cd:", text, "fell through to the raw cd error:\n" + text)
+
+    @needs_bash
+    def test_non_git_target_warns_and_continues(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td).resolve()
+            target = tmp / "nogit"
+            target.mkdir()
+            # Stop git from discovering a repo above the temp dir. Otherwise
+            # this assertion depends on where the suite was checked out.
+            env = dict(os.environ)
+            env["GIT_CEILING_DIRECTORIES"] = str(tmp)
+            proc = self._run(
+                str(target), "--project-name", "p", "--description", "d", env=env,
+            )
+            text = combined_text(proc)
+            self.assertEqual(
+                proc.returncode, 0,
+                "a non-git target is a warning, not a refusal\n" + text[-800:],
+            )
+            lowered = text.lower()
+            self.assertIn("not a git repository", lowered, text[-800:])
+            self.assertIn("/feature-start", lowered)
+            self.assertIn("git init", lowered)
+            # Inside the TemporaryDirectory block on purpose. The directory
+            # is deleted on the way out, and a check after that passes
+            # vacuously when the install wrote nothing.
+            self.assertTrue(
+                (target / ".claude" / ".devkit-manifest.json").is_file(),
+                "the warning must not skip the install",
+            )
+
+    @needs_bash
+    def test_closed_stdin_update_refuses_and_names_yes(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = make_target(Path(td).resolve())
+            fresh = run_install(REPO_ROOT, target)
+            self.assertEqual(fresh.returncode, 0, combined_text(fresh)[-800:])
+            removed = target / ".claude" / "commands" / "build.md"
+            self.assertTrue(removed.is_file(), "fixture file was not installed")
+            removed.unlink()
+            proc = self._run(str(target), "--project-name", "p", "--description", "d")
+            text = combined_text(proc)
+            self.assertNotEqual(proc.returncode, 0, text[-800:])
+            self.assertIn("--yes", text, "the refusal must name --yes:\n" + text[-800:])
+            self.assertNotIn(
+                "Bad file descriptor", text,
+                "closed stdin still died inside read:\n" + text[-800:],
+            )
+            self.assertFalse(
+                removed.is_file(),
+                "the update was applied without confirmation",
+            )
+
+    @needs_bash
+    def test_yes_applies_the_update_plan_without_a_prompt(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = make_target(Path(td).resolve())
+            fresh = run_install(REPO_ROOT, target)
+            self.assertEqual(fresh.returncode, 0, combined_text(fresh)[-800:])
+            removed = target / ".claude" / "commands" / "build.md"
+            removed.unlink()
+            proc = self._run(
+                str(target), "--project-name", "p", "--description", "d", "--yes",
+            )
+            text = combined_text(proc)
+            self.assertEqual(proc.returncode, 0, text[-800:])
+            self.assertNotIn("Proceed with update?", text)
+            self.assertNotIn("not a git repository", text.lower())
+            self.assertTrue(removed.is_file(), "--yes did not apply the update plan")
+
+    @needs_bash
+    def test_help_documents_yes_and_the_non_git_warning(self):
+        proc = self._run("--help")
+        self.assertEqual(proc.returncode, 0, combined_text(proc))
+        text = proc.stdout.decode("utf-8", "replace")
+        self.assertIn("--yes", text)
+        self.assertIn("not a git work tree", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

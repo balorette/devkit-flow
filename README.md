@@ -24,7 +24,7 @@ The honest caveats:
 - **Claude Code** (CLI, desktop, or IDE extension — anything that loads `.claude/skills/`, `.claude/agents/`, `.claude/commands/`, and `.claude/hooks/`).
 - **Python 3.9+** — the drift-detection hook and the installer's helper are stdlib-only Python. The floor is set by the hook, which uses `str.removeprefix`. The installer accepts `python3`, `python`, or `py -3`, so a python.org Windows install (which provides `python.exe` and `py.exe` but no `python3.exe`) works without a shim.
 - **Bash** — the installer is a bash script. On Windows, Git Bash.
-- **git** — every workflow command assumes a git repo with a mainline branch (`main` or `master`).
+- **git** — every workflow command assumes a git repo with a mainline branch (`main` or `master`). When the target is not a git work tree, the installer prints a warning and continues. `/feature-start` and the other workflow commands do not run until you `git init` the target and a mainline branch (`main` or `master`) exists.
 
 ## Install
 
@@ -41,6 +41,7 @@ Flags:
 - `--mainline BRANCH` — overrides the auto-detected default branch. Detection prefers `origin/HEAD`, then a local `main` or `master`, and only falls back to the checked-out branch — installing while a feature branch is checked out must not record that branch as the project's mainline.
 - `--force` — in update mode, overwrite locally-modified files (with backup).
 - `--dry-run` — show the plan and exit without writing.
+- `--yes` — accept prompts without asking. This applies the update plan, and appends the CLAUDE.md orientation reference when that prompt would have been shown. Pass `--yes` when stdin is not a terminal. Without it, the installer exits with an error that names `--yes` instead of waiting on a prompt.
 - `--claude-md-only` — skip the pack file install; only re-run the CLAUDE.md handling step (preview + Y/n prompt to add the orientation reference). For richer reconciliation — heading renames, semantic equivalence, partial overlap — use the `/claude-md-merge` slash command from a Claude Code session instead.
 
 Target dir defaults to the current directory if omitted. The script is idempotent — re-running it on an already-installed target switches to update mode (see below).
@@ -101,7 +102,7 @@ cd /path/to/devkit && git pull
 ./install.sh /path/to/your/project --project-name "your-project"
 ```
 
-The installer detects the existing `.devkit-manifest.json` and switches to **update mode**: it computes a per-file plan, shows you a summary (counts + new/updated/skipped lists), then asks for confirmation before writing.
+The installer detects the existing `.devkit-manifest.json` and switches to **update mode**: it computes a per-file plan, shows you a summary (counts + new/updated/skipped lists), then asks for confirmation before writing. Pass `--yes` to accept that plan when stdin is not a terminal.
 
 | Plan verb | Meaning | Default action |
 |---|---|---|

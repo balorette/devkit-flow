@@ -4,7 +4,10 @@
 # Usage:
 #   ./install.sh [TARGET_DIR] [flags]
 #
-# TARGET_DIR defaults to the current directory.
+# TARGET_DIR defaults to the current directory. It must already exist and
+# be a directory. A target that is not a git work tree is installed anyway,
+# with a warning: /feature-start and the other workflow commands do not run
+# until you `git init` and a mainline branch (main or master) exists.
 #
 # Flags:
 #   --project-name NAME     fill {{PROJECT_NAME}} in CLAUDE.md (default: basename TARGET_DIR)
@@ -12,6 +15,10 @@
 #   --mainline BRANCH       override auto-detected default branch (main / master)
 #   --force                 in update mode, overwrite locally-modified files (otherwise skipped)
 #   --dry-run               show the plan and exit without writing anything
+#   --yes                   accept prompts without asking. Applies the update
+#                           plan, and appends the CLAUDE.md orientation reference
+#                           when that prompt would have been shown. Required when
+#                           stdin is not a terminal.
 #   --claude-md-only        skip pack file install; only run the CLAUDE.md handling step
 #                           (re-prompt to add the orientation reference, with diff preview).
 #                           Use after declining the prompt at install or after a pack update
@@ -80,6 +87,7 @@ DESCRIPTION=""
 MAINLINE=""
 FORCE=0
 DRY_RUN=0
+YES=0
 CLAUDE_MD_ONLY=0
 
 DESCRIPTION_PLACEHOLDER="(Add a one-line project description here.)"
@@ -96,10 +104,14 @@ while [[ $# -gt 0 ]]; do
       FORCE=1; shift ;;
     --dry-run)
       DRY_RUN=1; shift ;;
+    --yes)
+      YES=1; shift ;;
     --claude-md-only)
       CLAUDE_MD_ONLY=1; shift ;;
     --help|-h)
-      sed -n '2,35p' "$0"; exit 0 ;;
+      # Keep this range on the header comment block above, through
+      # "Idempotent. Safe to re-run."
+      sed -n '2,42p' "$0"; exit 0 ;;
     -*)
       echo "error: unknown flag $1" >&2; exit 2 ;;
     *)
@@ -111,11 +123,34 @@ while [[ $# -gt 0 ]]; do
 done
 
 TARGET="${TARGET:-.}"
+# Check before `cd`. The existence test used to run after
+# `TARGET=$(cd "$TARGET" && pwd)`, and `set -e` aborts on that assignment
+# when `cd` fails — so a missing path, or a file, only printed bash's own
+# `cd:` line. The later message was unreachable.
+if [[ ! -e "$TARGET" ]]; then
+  echo "error: target path does not exist: $TARGET" >&2
+  exit 1
+fi
+if [[ ! -d "$TARGET" ]]; then
+  echo "error: target path is not a directory: $TARGET" >&2
+  exit 1
+fi
 TARGET="$(cd "$TARGET" && pwd)"
 
-if [[ ! -d "$TARGET" ]]; then
-  echo "error: target dir does not exist: $TARGET" >&2
-  exit 1
+# Warn, do not refuse. This script already installs a tree that is not a
+# repo: mainline falls back to `main`, and the closing commit hint is
+# skipped when `.git` is absent. Refusing would block "install, then
+# git init". The workflow commands still cannot run until that repo
+# exists, so the warning has to say so — a silent install recorded
+# mainline `main` and looked successful.
+git_worktree="$(git -C "$TARGET" rev-parse --is-inside-work-tree 2>/dev/null || true)"
+# Same CR trap as INSTALLED_VERSION below: command substitution keeps a
+# trailing CR, and "true\r" would warn on every Windows git repo.
+git_worktree="${git_worktree%$'\r'}"
+if [[ "$git_worktree" != "true" ]]; then
+  echo "warning: $TARGET is not a git repository." >&2
+  echo "         /feature-start and the rest of the devkit flow will not work" >&2
+  echo "         until you run \`git init\` and a mainline branch (main or master) exists." >&2
 fi
 
 PROJECT_NAME="${PROJECT_NAME:-$(basename "$TARGET")}"
@@ -330,6 +365,19 @@ ORIENTATION_REF_LINE='> **devkit pack:** see `.claude/devkit-orientation.md` for
 CLAUDE_MD_CREATED=0
 CLAUDE_MD_NEEDS_REFERENCE=0
 
+# A prompt needs a terminal. Closed or piped stdin makes `read` fail
+# immediately, and `set -e` then exits on EOF — "Bad file descriptor" when
+# the fd is closed, or a prompt with no newline and no message when it is
+# `/dev/null`. `--yes` is the answer a script can pass. Call before every `read`.
+refuse_if_noninteractive() {
+  if [[ "$YES" -eq 1 || -t 0 ]]; then
+    return 0
+  fi
+  echo "error: stdin is not a terminal, so the installer cannot prompt." >&2
+  echo "       Re-run with --yes to continue without a prompt." >&2
+  exit 1
+}
+
 handle_claude_md_step() {
   if [[ ! -f "$TARGET/CLAUDE.md" ]]; then
     stamp_claude_md
@@ -375,6 +423,13 @@ EOF
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "  (--dry-run: would prompt to append; not asking)"
+    return 0
+  fi
+
+  refuse_if_noninteractive
+  if [[ "$YES" -eq 1 ]]; then
+    printf '\n%s\n' "$ORIENTATION_REF_LINE" >> "$TARGET/CLAUDE.md"
+    echo "    + appended orientation reference to CLAUDE.md (--yes)."
     return 0
   fi
 
@@ -547,12 +602,19 @@ need_confirm=0
 if [[ "$MODE" == "update" && "$need_confirm" -eq 1 ]]; then
   # Portable prompt: `read -p` is bash-only; printing the prompt explicitly
   # works under any POSIX-ish shell that happens to invoke this script.
-  printf 'Proceed with update? [y/N] '
-  read -r ans
-  case "$ans" in
-    y|Y|yes|YES) ;;
-    *) echo "==> Aborted by user."; exit 0 ;;
-  esac
+  # `--yes` and a non-terminal stdin never reach `read`. A closed stdin
+  # used to die here with no guidance.
+  refuse_if_noninteractive
+  if [[ "$YES" -eq 1 ]]; then
+    echo "Proceeding with update (--yes)."
+  else
+    printf 'Proceed with update? [y/N] '
+    read -r ans
+    case "$ans" in
+      y|Y|yes|YES) ;;
+      *) echo "==> Aborted by user."; exit 0 ;;
+    esac
+  fi
 fi
 
 # --- Apply ---------------------------------------------------------------------
