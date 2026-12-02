@@ -25,7 +25,7 @@
 | `grill-me` | Auto-invoked by `/feature-start` (brainstorm) and `/plan` when user-facing decisions surface; on request ("grill me", "stress-test this") | The plan or design under discussion; the codebase, when a question can be answered by exploring instead of asking | Nothing — it interviews; the caller writes | No isolated context needed, so a skill rather than a subagent. Walks parents before children and reflects each answer back; silent inference is the failure mode it exists to prevent |
 | `ste-writing` | Load when writing or editing agent instructions, plans, specs, PR bodies, or agent reports. Not for chat replies or operator UI copy | `.claude/references/writing-style.md`, `.claude/references/agent-report.md`, and the project glossary when one exists | Nothing — it constrains prose; the caller writes the file | Two modes (Strict and STE-flavored) at about the 80% level of ASD-STE100. No linter. A project glossary overrides generic synonym collapse |
 
-### Slash commands (6)
+### Slash commands (8)
 
 | Name | Purpose | Preconditions | Postconditions |
 |---|---|---|---|
@@ -35,6 +35,8 @@
 | `/checkpoint` | Mid-feature doc-sync and spec/plan amendment | Active feature in any phase | Documenter has reconciled docs against repo state; user-requested amendments applied; state.md updated |
 | `/feature-merge` | Close out the feature: tests + docs + security → merge or open a PR → archive. Re-runnable | Active feature; plan complete; tests green. For closeout: `Phase: in-review` with a merged PR | Local flow: summary generated, domain docs updated, branch merged, state.md cleared. PR flow: summary generated, branch pushed, PR opened, `Phase: in-review` and `PR:` set, state.md **not** cleared until a later closeout run |
 | `/pr-review [all]` | Intake, triage, and respond to PR review feedback | `Phase: in-review` with `PR:` set (or a PR discoverable for the branch); `gh` authenticated, else paste-in fallback | Accepted in-scope findings fixed with `review:` commits; out-of-scope findings routed to `/checkpoint` or followups; replies posted after user confirmation; summary *Review notes* amended; state.md Open questions updated |
+| `/adopt [<area>]` | Bootstrap baseline memory for an existing codebase. Survey conventions, confirm the domain map, and write terse domain docs. Write an ADR only when the user flags the decision. Not gated on an active feature | Pack is installed. `CLAUDE.md` exists. The tree is a git repo | Confirmed docs are written. `state.md` stays idle |
+| `/claude-md-merge` | Reconcile an existing `CLAUDE.md` with the canonical structure. Idempotent. Not gated on an active feature | `CLAUDE.md` and `.claude/devkit-orientation.md` exist | Confirmed section merges are applied |
 
 ### Hook (1)
 
@@ -53,6 +55,8 @@
 | `docs/summaries/<feature>.md` | Feature retrospective + change story | Created at `/feature-merge`; immutable after |
 | `.claude/state.md` | Working state pointer | Continuously updated; cleared at `/feature-merge` |
 | `CLAUDE.md` | Index pointing at state.md, domains/, active spec | Stable; updated rarely (when memory layout itself changes) |
+
+When stdin is not a terminal, `install.sh --yes` accepts the installer prompts. A missing or non-directory target is an error. A target that is not a git work tree gets a warning, and the install continues. `docs/upgrade-0.13-to-0.14.md` is the 0.13-to-0.14 upgrade guide. The README links to that page.
 
 ---
 

@@ -6,18 +6,22 @@ It composes Claude Code's native primitives — subagents, skills, slash command
 
 ## Status
 
-**v0.x — feature-complete, lightly dogfooded.** All six core slices are written and have been exercised end-to-end on one project ([Enterprise Agent](#dogfood-target)). A seventh "commit discipline" polish pass landed afterward and is not yet dogfood-validated.
+**0.14.0 is the first tagged release.** Tag `v0.14.0` is the supported pin. The pack ships the STE writing standard for durable agent files (`ste-writing`).
 
-**A stranger has now installed it once** (2026-09-09, on Windows, by a non-engineer) and run a small CLI feature through the entire flow — spec, plan, TDD steps, three fresh-context subagents, three-gate merge. That run found four installer defects and two process gaps; the installer defects are fixed in 0.13.1 and the process gaps are open. The report is `docs/validation/user-feedback.md`. So the "stands on its own" test has been run once and mostly passed — the workflow held, the installer did not.
+The six core slices ran end to end on [Enterprise Agent](#dogfood-target). A later stranger install (2026-09-09, Windows) ran a small CLI through spec, plan, TDD, three subagents, and a three-gate merge. 0.13.1 fixed the installer defects from that run. The report is `docs/validation/user-feedback.md`.
 
-The honest caveats:
+`/feature-merge` closeout ran after that report. Under 0.13.0, Astraeus completed the readiness-attestation closeout and the onecall4-forecast closeout.
 
-- Two-project dogfood, one of them a single small feature. Behavior on radically different stacks (non-Python, monorepos, etc.) is still unverified.
-- **Windows:** the installer's four known Windows defects are fixed and CI now runs the suite on `windows-latest`, but no *workflow* command has been exercised on Windows.
-- Two known process gaps, both open: a tester's finding can be triaged nowhere and silently vanish between build steps, and acceptance mapping maps a criterion to a step rather than to a test that exercises it as written. See `docs/validation/user-feedback.md`.
-- Slice-7 commit-proposal substeps haven't been exercised by a real `/build` invocation yet.
-- Install scripting is new (this release); the manual install path the Enterprise Agent dogfood used is what's actually battle-tested.
-- A handful of polish items are tracked in the design notes (see `docs/validation/slice-6.md` Findings 5–7); they don't block use, but they're real.
+Two process gaps stay open. See `docs/validation/user-feedback.md`.
+
+- A tester finding can be triaged and then vanish. Nothing writes a receipt that it landed.
+- Acceptance mapping ties a criterion to a plan step. The mapping does not check that a test runs the criterion as written.
+
+Other limits:
+
+- Dogfood covers two projects. One of them is a single small feature. Other stacks still have no dogfood.
+- 0.13.1 fixed the Windows installer defects. CI runs the suite on `windows-latest`. Windows still has no workflow-command run.
+- Polish items are recorded in `docs/validation/slice-6.md` Findings 5–7.
 
 ## Requirements
 
@@ -28,11 +32,21 @@ The honest caveats:
 
 ## Install
 
+Tags are the supported way to pin a version. `v0.14.0` is the first tag. Check out a tag before you run `install.sh`.
+
 ```bash
-git clone <this-repo>
-cd <this-repo>
+git clone --branch v0.14.0 https://github.com/balorette/devkit-flow.git
+cd devkit-flow
 ./install.sh /path/to/your/project --project-name "your-project" --description "One-line description."
 ```
+
+In a clone you already have, fetch the tags and check out the tag:
+
+```bash
+git fetch --tags && git checkout v0.14.0
+```
+
+Use the same commands with a later tag when that tag exists. `0.14.1` is not tagged yet.
 
 Flags:
 
@@ -102,6 +116,12 @@ cd /path/to/devkit && git pull
 ./install.sh /path/to/your/project --project-name "your-project"
 ```
 
+To move a pin from one tag to a newer tag, check out that tag instead of pulling `main`:
+
+```bash
+git fetch --tags && git checkout v0.14.0
+```
+
 The installer detects the existing `.devkit-manifest.json` and switches to **update mode**: it computes a per-file plan, shows you a summary (counts + new/updated/skipped lists), then asks for confirmation before writing. Pass `--yes` to accept that plan when stdin is not a terminal.
 
 | Plan verb | Meaning | Default action |
@@ -128,12 +148,14 @@ If the script doesn't fit your environment, copy `pack/skills/*`, `pack/agents/*
 
 ## What you get
 
+The pack ships 5 skills and 8 commands. The command count is 6 workflow commands plus 2 housekeeping commands.
+
 | Component | Purpose |
 |---|---|
-| **Skills** (`pack/skills/`) | `pm` (brainstorm-to-spec discipline + plan-time research), `engineer` (TDD loop + SOLID/Clean Arch + commit cadence), `documenter` (amends specs/plans/ADRs/state.md; authors summaries at merge), `grill-me` (interviews you until the decision tree is resolved), `ste-writing` (Simplified Technical English for durable agent files: instructions, plans, specs, PR bodies, and reports) |
+| **Skills (5)** (`pack/skills/`) | `pm` (brainstorm-to-spec discipline + plan-time research), `engineer` (TDD loop + SOLID/Clean Arch + commit cadence), `documenter` (amends specs/plans/ADRs/state.md; authors summaries at merge), `grill-me` (interviews you until the decision tree is resolved), `ste-writing` (Simplified Technical English for durable agent files: instructions, plans, specs, PR bodies, and reports) |
 | **Subagents** (`pack/agents/`) | `architect` (fresh-context architectural recommendations + ADR drafts), `tester` (fresh-context red-phase test authoring), `security-reviewer` (fresh-context security pass at merge), `conformance-reviewer` (fresh-context spec-vs-plan contradiction check, before the plan is approved) |
-| **Slash commands** (`pack/commands/`) | `/feature-start`, `/plan`, `/build`, `/checkpoint`, `/feature-merge`, `/pr-review` — one per workflow lifecycle phase |
-| **Housekeeping commands** (`pack/commands/`) | `/adopt` — bootstrap baseline memory (conventions + domain docs) when an existing codebase adopts the pack; `/claude-md-merge` — interactive reconciliation of an existing `CLAUDE.md` against the canonical devkit-compliant structure. Neither is gated on an active feature; both usable anytime. |
+| **Slash commands (6)** (`pack/commands/`) | `/feature-start`, `/plan`, `/build`, `/checkpoint`, `/feature-merge`, `/pr-review` — one per workflow lifecycle phase |
+| **Housekeeping commands (2)** (`pack/commands/`) | `/adopt` — bootstrap baseline memory (conventions + domain docs) when an existing codebase adopts the pack; `/claude-md-merge` — interactive reconciliation of an existing `CLAUDE.md` against the canonical devkit-compliant structure. Neither is gated on an active feature; both usable anytime. |
 | **Hook** (`pack/hooks/`) | `doc-drift-detector.py` — `PostToolUse` warning when an edit touches files outside the active feature's `owned_files` glob |
 | **References** (`pack/references/`) | On-demand checklists and procedures cited from skills and commands (`adr-registry.md`, `agent-report.md`, `artifact-locations.md`, `claude-md-elements.md`, `clean-architecture-layers.md`, `evidence-and-uncertainty.md`, `findings-triage.md`, `security-categories.md`, `solid-checklist.md`, `spec-and-plan-depth.md`, `subagent-degraded-mode.md`, `writing-style.md`). Not loaded automatically; opened when the skill or command that cites them points at them. One test asserts every path they cite resolves inside an install; another asserts this list names every file in the directory. |
 | **Orientation doc** (`pack/devkit-orientation.md`) | Pack-owned reference: memory layout, workflow commands, commit cadence, automated guards. Installs to `.claude/devkit-orientation.md`; auto-updated; referenced from your `CLAUDE.md`. |
@@ -223,8 +245,8 @@ Per-slice validation reports in `docs/validation/` document what was exercised a
 
 ## Dogfood target
 
-The pack was built incrementally and dogfooded on [Enterprise Agent](https://github.com/example-org/enterprise-agent) (a Google ADK + LiteLLM personal-assistant agent). Slices 1 through 6 were validated by shipping one feature (`notes-write-and-delete`) end-to-end. Slice 7 (commit-discipline polish) was triggered by the follow-up feature's mega-commit failure mode and is still pending dogfood validation.
+The pack was built incrementally and dogfooded on [Enterprise Agent](https://github.com/example-org/enterprise-agent) (a Google ADK + LiteLLM personal-assistant agent). Slices 1 through 6 were validated by shipping one feature (`notes-write-and-delete`) end-to-end. Later `/feature-merge` closeouts are named in [Status](#status).
 
 ## License
 
-(Add a LICENSE file if you intend to publish.)
+The MIT License covers this pack. The terms are in [LICENSE](LICENSE). Copyright Bryan Lorette.
