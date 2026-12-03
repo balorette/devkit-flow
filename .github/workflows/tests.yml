@@ -16,6 +16,11 @@ name: tests
 on:
   push:
     branches: [main]
+    # A tag push runs the same suite. tests/test_release_versions.py
+    # compares VERSION to the tag only when GITHUB_REF is refs/tags/*.
+    # A branch push does not require the tag to exist yet. main can
+    # carry a bumped VERSION before the release tag is created.
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -39,14 +44,16 @@ jobs:
             python: "3.11"
 
     steps:
-      - uses: actions/checkout@v4
+      # checkout v7 and setup-python v7 run on Node 24. The v4 and v5
+      # pins targeted Node 20, which the runners now deprecate.
+      - uses: actions/checkout@v7
         with:
           # The installer inspects git history to detect a target's mainline
           # branch; a shallow clone is enough, but line endings are not
           # negotiable — a CRLF checkout of install.sh would itself fail.
           fetch-depth: 1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
 

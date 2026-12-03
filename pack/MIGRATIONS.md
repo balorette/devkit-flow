@@ -22,6 +22,21 @@ Naming the hunk closes the other half. `tests/test_migrations_snapshot.py` guara
 
 ---
 
+## 0.14.1
+
+**No seeded-file changes.** `state.md.template` and `CLAUDE.md.template` match 0.14.0 byte for byte. The check is a diff against `pack/templates/history/0.14.0/`. Existing installs need no hand edit for this release.
+
+This section is recorded on purpose. A missing section looks the same as a forgotten one.
+
+This release does not change pack-tracked files. A new `install.sh` run does not update an existing install for 0.14.1.
+
+The repo itself gains these files. They are not installed into a target project:
+
+- Root `LICENSE`. The license is MIT. The copyright holder is Bryan Lorette.
+- Root `CHANGELOG.md`. User-facing history. Seeded-file steps stay in this file.
+- README updates for status, tag install, component counts, and the license section.
+- CI uses `actions/checkout@v7` and `actions/setup-python@v7`. Dependabot updates the `github-actions` ecosystem only.
+
 ## 0.14.0
 
 ### `CLAUDE.md`
