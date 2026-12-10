@@ -25,7 +25,7 @@ Before invoking the `tester` for any step that introduces a new submodule:
    - A broken legacy import in an adjacent module (e.g., `agent.py` doing `from config import` instead of `from .config import`) that the package's `__init__.py` re-exports eagerly.
    - A missing `__init__.py` in a new subpackage from an earlier step.
    - A circular import introduced by a prior step that wasn't surfaced at the time.
-4. Resolve the prerequisite before the tester writes a single line. Either: (a) note it as a plan amendment (a "Step 0" addition) and apply the fix yourself if it's strictly inside the spec's `owned_files`, or (b) escalate via `/checkpoint` if the fix is structural and outside this feature's scope.
+4. Resolve the prerequisite before the tester writes a single line. Either: (a) note it as a plan amendment (a "Step 0" addition) and apply the fix yourself if it's strictly inside the spec's `owned_files` (in the fix lane, the fix record's `owned_files`), or (b) escalate via `/checkpoint` if the fix is structural and outside this feature's scope.
 
 This check costs about five seconds. The class of bug it catches — eager imports in `__init__.py`, broken legacy imports in adjacent modules, missing package initializers — otherwise surfaces as "red for the wrong reason" 30+ seconds into the tester's run, after the tester has invested effort against a contract its tests can't actually exercise.
 
@@ -35,6 +35,13 @@ This check costs about five seconds. The class of bug it catches — eager impor
 2. Invoke the `tester` subagent in fresh context. Pass it: the active spec, the current step's test list, and the type signatures of any code the tests will exercise. **Do not pass implementation source** — fresh context is the TDD integrity guarantee.
 3. Receive test files. Place them at the paths the plan specifies.
 4. Run the tests. They must fail. If any pass on first run, something is wrong — either the test isn't testing what it claims, or the production code already exists. Stop and investigate before continuing.
+
+**In the fix lane** (`Lane: fix` in `.claude/state.md`), the contract item takes the place of the plan step:
+
+- The contract item is the spec. Pass it to the tester as the spec.
+- The test list is "tests that reproduce this item as written, through the observable it names."
+- The type signatures come from the existing code the item's source names. Pass signatures only. Never pass bodies.
+- The first failing run must fail for the reason the source states. A test that fails for another reason does not reproduce the defect. Stop and investigate, as with a test that passes on first run.
 
 **The tester returns two things, and the second one is not a fault.** Expect tests *plus* findings — observations about what the test list omits, fixtures the new code will break, paths the existing suite cannot distinguish. On the first full run this happened in every one of six steps, and one of them caught a gate applied to one endpoint while a sibling method bypassed it: the exact hole that feature existed to close. Findings arriving alongside green tests are the shape most likely to be skimmed.
 
@@ -79,7 +86,7 @@ Before declaring the step complete:
    This is the same rule `/feature-merge` Gate 1 follows, for the same reason, and it is the per-step half of it. A gate that only runs at merge is a gate you learn about across the whole feature's diff instead of in the step that broke it. The first brownfield target had four blocking gates where this loop ran two; the missing one was a diff-coverage threshold, which surfaced after step 6 at 80% and cost six new tests written against code from several different steps. Had the loop run it per step, the failure would have been three tests in the step that caused it.
 4. Update `.claude/state.md`:
    - Append a one-line entry to a `## Completed steps` section (create the section on first use of a feature): `- Step N — <heading>. <one-line summary including test count if relevant>.`
-   - Set `Next step` to the next plan item, or `—` if this was the last step.
+   - Set `Next step` to the next plan item, or `—` if this was the last step. In the fix lane, set it to the next `Contract <n> — <short name>` item. After the last item, set `Next step: — (ready for /feature-merge)`.
    - If `Phase` is `plan-draft` or `plan-approved` when the first step starts, bump it to `building`. If this is the last step and the build is finished, leave Phase as `building` until `/feature-merge` (slice 6) clears it.
 
 **Writes:** `.claude/state.md`, from substep 4.
@@ -113,7 +120,7 @@ Every architect call in this skill — the layer-ambiguity call above, the three
 
 If the architect drafts an ADR in response (build-time or plan-time), allocate and write it per `.claude/references/adr-registry.md` § *Allocate* — re-scanning for the current highest number rather than reusing one recorded earlier, exactly as `pm` does at spec and plan time.
 
-Then **add the new number to the applicable `related_adrs` front-matter** — the spec's if the decision changes the contract, the plan's otherwise — via `/checkpoint`, before continuing the build. `pm` closes this loop at brainstorm time and `/feature-start` closes it at Phase E; `engineer` is the one architect caller that could write an ADR and leave it unlinked. `security-reviewer` reads `related_adrs` at merge, so an unlinked build-time ADR is invisible to the review of the very architecture it authorized — and invisible to the next `/feature-start`, which reads the same field to find precedent.
+Then **add the new number to the applicable `related_adrs` front-matter** — the spec's if the decision changes the contract, the plan's otherwise, and the fix record's in the fix lane — via `/checkpoint`, before continuing the build. `pm` closes this loop at brainstorm time and `/feature-start` closes it at Phase E; `engineer` is the one architect caller that could write an ADR and leave it unlinked. `security-reviewer` reads `related_adrs` at merge, so an unlinked build-time ADR is invisible to the review of the very architecture it authorized — and invisible to the next `/feature-start`, which reads the same field to find precedent.
 
 ## Karpathy discipline
 
