@@ -111,10 +111,13 @@ Three artifacts are deliberately excluded:
 
 Some projects keep their own durable "where things stand" doc, such as `STATE.md`. The pack never writes it into existence. Closeout may propose updates to it once the project confirms it. It differs from specs, plans, and summaries in three ways.
 
-1. **No default.** When discovery finds nothing, create nothing.
+1. **No default.** When discovery finds no candidate, create nothing. Never take § *Default* for this type. Record `Project state doc: none`.
 2. **Always § *Confirm*.** The pack never wrote this file, so every candidate goes to the user. Ask: "Is `<path>` the project's state doc, and should closeout propose updates to it?"
-3. **Record both answers.** Record `Project state doc: <path>` or `Project state doc: none` in `CLAUDE.md` conventions. A recorded `none` stops the next command from asking again.
+3. **Record both answers.** Record the answer in `CLAUDE.md` conventions. A recorded `none` stops the next command from asking again.
+   - When the user confirms a candidate, record `Project state doc: <path>`.
+   - When discovery finds no candidate, record `Project state doc: none`.
+   - When the user rejects every candidate, record `Project state doc: none`.
 
 **Scan.** Read the `CLAUDE.md` record first. A recorded path or a recorded `none` is final. Otherwise search the repo root and `docs/` recursively for the names `STATE.md`, `STATUS.md`, and `PROJECT_STATE.md`, case-insensitive. Exclude `.claude/state.md`, which is the pack's own pointer.
 
-**Resolve it at first need.** `/adopt` resolves it with the other artifact homes. `/feature-merge` and `/record-merge` resolve it when no record exists. This type walks the same chain as the others and exits on its own.
+**Resolve it at first need.** `/adopt` resolves it with the other artifact homes. `/feature-merge` and `/record-merge` resolve it when no record exists. This type walks § *Resolve* on its own, like the others. The **Scan** above takes the place of § *Discover* step 2. Where § *Resolve* step 2 sends another type to § *Default*, this type records `none` instead.
