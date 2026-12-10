@@ -335,7 +335,7 @@ You are a skill: you write durable docs, and you never stage or commit them. The
 | Pattern A amendments | `/checkpoint`'s commit proposal |
 | Pattern C's `state.md` park transition | `/checkpoint`'s commit proposal |
 | The summary, and any domain docs | `/feature-merge` → *Commit the closeout docs* |
-| Project state doc updates | `/feature-merge` → *Commit the closeout docs* |
+| Landing writes: project state doc updates, ledger PR citations, ADR Proposed → Accepted edits | PR flow: `/feature-merge` → *Land the records* (`/feature-merge: land records (PR #<n>)`). Local merge: *Commit the closeout docs* |
 | Summary amendments during review | `/pr-review` → Phase D stage 4 |
 
 This table is why the declarations exist. A command reading them stages what you produced; a write you perform and do not declare is invisible to every one of them, survives the run uncommitted, and halts the next command on its own clean-tree precondition.
