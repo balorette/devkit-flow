@@ -15,9 +15,9 @@ Write them on the branch before the merge. Then they arrive on mainline with the
 
 - **`#<n>`** is the PR whose records you write. In `/feature-merge`, it is the PR that `gh pr create` returned. In `/record-merge`, it is the merged PR that you record.
 - **`<mainline>`** is the branch that the PR merges into.
-- **The change set** is what the PR changes. Its two sides are `git merge-base <mainline> HEAD` and `HEAD`.
-  - On the branch, before the merge, read it from `git diff <mainline>...HEAD`.
-  - After the merge, `git merge-base` no longer isolates the PR. Read the change set from `gh pr diff <n>`. A removed line is the merge-base side. An added line is the `HEAD` side.
+- **The change set** is what the PR changes. It has a base side and a head side. The sections below name only the sides.
+  - On the branch, before the merge, run `git fetch origin <mainline>` first. The base side is `git merge-base origin/<mainline> HEAD`. The head side is `HEAD`. Read the change set from `git diff origin/<mainline>...HEAD`. Never use the local `<mainline>`. It can be older than `origin/<mainline>`. Then the change set holds other PRs' changes.
+  - After the merge, `git merge-base` no longer isolates the PR. Read the change set from `gh pr diff <n>`. A removed line is the base side. An added line is the head side.
 
 Run §§ *Summary citation*, *Ledger citations*, *ADR acceptance*, and *Project state doc* in that order. Each section writes only what is missing. A second run on an unchanged tip writes nothing.
 
@@ -53,8 +53,8 @@ Skip this section in local-merge flow. When the project keeps no findings ledger
 2. Read the first word. A word is a run of letters. Ignore case. Read `partly closed` as one status. Never count a match after the first word.
 3. Match each row across the two sides of the change set by its ID, the first cell.
 4. Count a row when both of these are true:
-   - At `HEAD`, its first word is `closed` or `partly`.
-   - At `git merge-base <mainline> HEAD`, its first word was something else, or the row was absent.
+   - On the head side, its first word is `closed` or `partly`.
+   - On the base side, its first word was something else, or the row was absent.
 
 Examples:
 
@@ -75,7 +75,7 @@ When a row's citation already names `#<n>`, skip it. A row that a writer closed 
 
 **Which ADRs.**
 
-1. **Introduced ADRs.** Find each ADR definition that the change set adds. A definition is a heading or a filename, per `.claude/references/adr-registry.md` § *Rank definitions above mentions*. An added heading line counts. A new file whose name is a definition counts. Keep each one whose status at `HEAD` is Proposed. Propose Accepted for each one.
+1. **Introduced ADRs.** Find each ADR definition that the change set adds. A definition is a heading or a filename, per `.claude/references/adr-registry.md` § *Rank definitions above mentions*. An added heading line counts. A new file whose name is a definition counts. Keep each one whose status on the head side is Proposed. Propose Accepted for each one.
 2. **Named ADRs.** Read the summary's `related_adrs`. A Proposed ADR there that the change set did not introduce is a named ADR. Ask the user, per named ADR, whether this merge accepts it. The default answer is no.
 
 **The write.** The `documenter` skill's § *Status and lifecycle handling* allows this edit.
@@ -130,7 +130,8 @@ The landing step measures whole-project facts from the branch tip, such as count
 
 1. Report that `<mainline>` moved after the records were measured.
 2. Propose to merge `origin/<mainline>` into the branch and push it. When `CLAUDE.md` names another update method, use that method. Wait for the user to confirm.
-3. After the push, the content differs from `Gated baseline`. The next `/feature-merge` run then gates the new content and runs the landing step again.
+3. When the update conflicts on `.claude/state.md`, keep the branch's copy. Each lane branch owns its `state.md`. Mainline's copy names another feature.
+4. After the push, the content differs from `Gated baseline`. The next `/feature-merge` run then gates the new content and runs the landing step again.
 
 **The PR body note.** Add this line to the PR body. Replace `<mainline>` and `<sha>` with their values.
 

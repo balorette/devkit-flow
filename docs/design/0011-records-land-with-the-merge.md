@@ -101,7 +101,7 @@ The owner chose B for both choices and a two-release split.
 
 Add a section to `feature-merge.md`: **Land the records**. It writes the facts that become true when the PR merges.
 
-> **Amendment (2026-12-10) — the landing procedure lives in a reference.** `pack/references/landing-records.md` holds the one copy of this procedure, because three places run it: *Land the records*, closeout's check, and `/record-merge` ([ADR-0008](0008-step-invariants.md) clause 3's corollary). After the merge it reads the change set from `gh pr diff <n>`, because `git merge-base <mainline> HEAD` on mainline no longer isolates the PR.
+> **Amendment (2026-12-10) — the landing procedure lives in a reference.** `pack/references/landing-records.md` holds the one copy of this procedure, because three places run it: *Land the records*, closeout's check, and `/record-merge` ([ADR-0008](0008-step-invariants.md) clause 3's corollary). After the merge it reads the change set from `gh pr diff <n>`, because `git merge-base <mainline> HEAD` on mainline no longer isolates the PR. Before the merge it bases the change set on `origin/<mainline>` after `git fetch origin <mainline>`, because a stale local `<mainline>` pulls other PRs' closures into the change set, and the landing step would then cite this PR for closures it did not make: a record that asserts a fact that is not true.
 
 **What it writes:**
 
