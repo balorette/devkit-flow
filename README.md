@@ -200,7 +200,7 @@ devkit doesn't rename the commands to match the lifecycle — the command names 
 
 ## Memory layout
 
-The pack distinguishes **durable** docs (human-readable, live in git, evolve slowly) from a **working pointer** (machine-readable, updated constantly, cleared at merge):
+The pack distinguishes **durable** docs (human-readable, live in git, evolve slowly) from a **working pointer** (machine-readable, updated constantly, cleared by the next `/feature-start` or `/fix` in PR flow, by `/feature-merge` in local-merge flow):
 
 ```
 docs/

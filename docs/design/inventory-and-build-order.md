@@ -55,7 +55,7 @@
 | `docs/adr/NNNN-<name>.md` | Architecture decision records | Created when architect subagent is invoked and produces a decision; immutable once accepted |
 | `docs/domains/<domain>.md` | Living domain model | Updated by documenter at `/feature-merge` when feature changes the domain |
 | `docs/summaries/<feature>.md` | Feature retrospective + change story | Created at `/feature-merge`; immutable after |
-| `.claude/state.md` | Working state pointer | Continuously updated; cleared at `/feature-merge` |
+| `.claude/state.md` | Working state pointer | Continuously updated; cleared by the next `/feature-start` or `/fix` in PR flow; by `/feature-merge` in local-merge flow |
 | `CLAUDE.md` | Index pointing at state.md, domains/, active spec | Stable; updated rarely (when memory layout itself changes) |
 
 When stdin is not a terminal, `install.sh --yes` accepts the installer prompts. A missing or non-directory target is an error. A target that is not a git work tree gets a warning, and the install continues. `docs/upgrade-0.13-to-0.14.md` is the 0.13-to-0.14 upgrade guide. The README links to that page.
