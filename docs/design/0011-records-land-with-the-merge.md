@@ -267,6 +267,8 @@ New housekeeping command, `pack/commands/record-merge.md`: `/record-merge <PR> [
 
 **Preconditions:** on mainline, the tracked tree is clean, and `git pull` is done. Each PR has merged (`gh pr view --json state,mergedAt`). It refuses a PR whose head branch is the active feature, because that PR closes out through `/feature-merge`. It skips a PR that a summary already cites. It does not read or write `.claude/state.md`, so it runs in any phase.
 
+> **Amendment (2026-12-10) — no active-branch refusal, and a verify-based skip.** `/record-merge` refuses no PR by `Active branch` and never reads `.claude/state.md`, because every input PR has already merged and PR-flow closeout writes nothing to mainline: on mainline that field names the last merged lane, which is the PR that closeout's § *Verify* sends here. It skips a PR only when `landing-records.md` § *Verify* reports every record present, and otherwise proposes exactly the missing ones, because a summary that already cites the PR can still lack a landing write that the user declined, or the acceptance of an ADR that a hand-cited older summary never answered.
+
 **Two modes, chosen per PR:**
 
 - **Backfill**: a PR that went through `/feature-merge` before 0.15.0. Its summary exists but cannot cite the PR. Detect it by a summary whose `feature:` slug matches the PR's head branch, or by a `/feature-merge: closeout (<slug> merged)` commit on mainline after the merge. Do **not** write a second summary, and do **not** write the "no gates ran" line. The gates ran. Propose the landing writes that the PR missed: the citation in the existing summary, the ledger citations, ADR acceptance, and the state-doc delta. This mode is how the target's eight Proposed ADRs get an answer.

@@ -251,6 +251,8 @@ Some projects keep a long-lived doc of where things stand. When closeout has a c
 
 Per the discipline at the top of this skill, summaries are not edited beyond a brief window post-merge for late-discovered context. Get them right at merge time; treat them as history once they're a week old. If a follow-up feature reveals the summary was wrong, the right answer is to address it in the follow-up's summary, not retroactively rewrite history.
 
+The one allowed later edit is a PR citation that `/feature-merge`'s landing step or `/record-merge` backfill writes.
+
 ### The summary as PR body (PR flow)
 
 `/feature-merge` builds the pull-request body from the summary you just wrote. That is *why* the summary is authored before the PR opens rather than at merge time — reviewers should have the contract in front of them, not have to go looking for it.
