@@ -6,6 +6,10 @@ Versions are newest first. The first `##` version heading matches `VERSION`. Mar
 
 `v0.14.0` is the first tag. Older versions are not tagged.
 
+## 0.15.0 (Unreleased)
+
+- `state.md` gains `Lane:` and `Source:`. See `pack/MIGRATIONS.md`.
+
 ## 0.14.1 (Unreleased)
 
 - #27 (closes #21). `install.sh` names a bad target, warns on a non-git target, and adds `--yes` for a closed stdin.

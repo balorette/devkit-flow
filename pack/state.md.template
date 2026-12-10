@@ -3,6 +3,8 @@
 **Active feature:** none
 **Active branch:** main
 **Phase:** idle
+**Lane:** —
+**Source:** —
 **Spec:** —
 **Plan:** —
 **Summary:** —
@@ -26,7 +28,10 @@
 
 <!--
 This file is the working pointer for Claude Code's devkit pack. It changes
-constantly during feature work and is cleared at `/feature-merge`.
+constantly during feature work and is cleared at `/feature-merge`. In PR flow,
+between merges, mainline's copy names the last merged feature with
+`Phase: in-review`. That means idle until the next `/feature-start` or `/fix`
+overwrites it.
 
 Field meanings:
   Active feature  short slug identifying the feature, or "none". The slug does
@@ -36,6 +41,11 @@ Field meanings:
   Active branch   current git branch, or "main" when idle
   Phase           one of: idle | spec-draft | spec-approved | plan-draft |
                   plan-approved | building | checkpoint | merging | in-review
+  Lane            feature, fix, or "—" when idle. A missing line reads as
+                  feature.
+  Source          the issue and ledger refs the work answers. Required for a
+                  fix. Optional for a feature. "—" when idle. Cleared at
+                  closeout.
   Spec / Plan     paths to the active spec and plan, or "—" when idle
   Summary         path to the feature summary once /feature-merge writes
                   it, or "—". Recorded because the filename carries a

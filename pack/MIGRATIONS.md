@@ -22,6 +22,53 @@ Naming the hunk closes the other half. `tests/test_migrations_snapshot.py` guara
 
 ---
 
+## 0.15.0
+
+### `.claude/state.md`
+
+Three template hunks. Place each one in *your* copy and leave your own additions alone.
+
+- **Template hunk 1:** two new field lines in the header, directly after `**Phase:**`. Nothing is replaced.
+
+  Add these two lines:
+
+  ```
+  **Lane:** —
+  **Source:** —
+  ```
+
+  When your `state.md` already holds an active feature, set `Lane:` to `feature` and leave `Source:` as `—`. A missing `Lane:` line reads as `feature`, so an install that skips this entry keeps working.
+
+- **Template hunk 2:** two new field docs in the trailing HTML comment's field-meanings block, directly after the `Phase` doc. Nothing is replaced.
+
+  Add these lines:
+
+  ```
+    Lane            feature, fix, or "—" when idle. A missing line reads as
+                    feature.
+    Source          the issue and ledger refs the work answers. Required for a
+                    fix. Optional for a feature. "—" when idle. Cleared at
+                    closeout.
+  ```
+
+- **Template hunk 3:** one sentence in the first paragraph of that comment. Replace this **single sentence**:
+
+  ```
+  It changes constantly during feature work and is cleared at `/feature-merge`.
+  ```
+
+  with:
+
+  ```
+  It changes constantly during feature work and is cleared at `/feature-merge`. In PR flow, between merges, mainline's copy names the last merged feature with `Phase: in-review`. That means idle until the next `/feature-start` or `/fix` overwrites it.
+  ```
+
+  Keep your own line breaks. Leave the rest of the paragraph alone.
+
+### `CLAUDE.md`
+
+`CLAUDE.md` did not change.
+
 ## 0.14.1
 
 **No seeded-file changes.** `state.md.template` and `CLAUDE.md.template` match 0.14.0 byte for byte. The check is a diff against `pack/templates/history/0.14.0/`. Existing installs need no hand edit for this release.
