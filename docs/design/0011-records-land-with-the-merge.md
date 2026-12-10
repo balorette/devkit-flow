@@ -101,6 +101,8 @@ The owner chose B for both choices and a two-release split.
 
 Add a section to `feature-merge.md`: **Land the records**. It writes the facts that become true when the PR merges.
 
+> **Amendment (2026-12-10) — the landing procedure lives in a reference.** `pack/references/landing-records.md` holds the one copy of this procedure, because three places run it: *Land the records*, closeout's check, and `/record-merge` ([ADR-0008](0008-step-invariants.md) clause 3's corollary). After the merge it reads the change set from `gh pr diff <n>`, because `git merge-base <mainline> HEAD` on mainline no longer isolates the PR.
+
 **What it writes:**
 
 1. The PR reference in the summary at the `Summary:` path: a `pr: "#N"` front-matter field and a link line. In PR flow the summary does not get a `merged:` date at authoring, because the merge date is not known then. The PR records it. Local-merge flow keeps `merged:` as today.
@@ -135,6 +137,8 @@ Add a section to `feature-merge.md`: **Land the records**. It writes the facts t
 - **The PR body carries a note.** Add one line to the PR body: "The records in this PR were measured against `<mainline>` at `<sha>`. If `<mainline>` moves before you merge, update this branch and run `/feature-merge` again." The person who clicks Merge sees it.
 - **The pack checks it on every `in-review` pass.** `/feature-merge` checks it before it reports a quiet rerun. `/pr-review` checks it in Phase A. When the test fails, report that mainline moved and propose updating the branch.
 - **The refresh is a normal rerun.** Updating the branch changes its content. The content check then reruns gates 1–3, and the landing step runs again after them. Code that arrived from mainline gets gated too.
+
+> **Amendment (2026-12-10) — the note's SHA moves with the records.** `<sha>` is `git merge-base origin/<mainline> HEAD`, and the rerun after a branch update proposes a `gh pr edit` that replaces the note line, so the note never names a point the records no longer describe.
 
 **After the merge (closeout), PR flow.** Closeout writes nothing to mainline.
 
