@@ -171,7 +171,7 @@ supersedes: [<parked-feature-slugs, if any>]
 ---
 ```
 
-**Writes:** the `pr:` key, in PR flow only, at landing. `/feature-merge` carries it in *Land the records*.
+**Writes:** the `pr:` key on the summary, or on the fix record in the fix lane, in PR flow only, at landing. `/feature-merge` carries it in *Land the records*.
 
 The `supersedes` field is set when this feature absorbed work from a parked feature (e.g., Enterprise Agent `notes-write-and-delete` absorbed `notes-read-and-search` Steps 2–5 as prerequisites). When this field is present, the merge process also marks the superseded features in state.md's Parked features section as `superseded by <this-feature>` rather than removing them — the parked entries become history, not a TODO list.
 
@@ -190,6 +190,8 @@ related_adrs: []
 status: approved
 ---
 ```
+
+In PR flow, landing adds `pr: "#<n>"` to this front-matter.
 
 `/fix` writes these sections: `## Sources`, `## Threat model`, and `## Contract`. Give each contract item a `### Contract <n> — <short name>` heading.
 
