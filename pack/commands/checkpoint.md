@@ -33,18 +33,19 @@ Read, in this order:
 - `.claude/state.md` (already read for preconditions).
 - The active spec (path from state.md).
 - The active plan if it exists.
-- Any ADRs named in spec/plan front-matter `related_adrs`.
+- In the fix lane (`Lane: fix`), read the fix record at `Summary:` instead of the spec and the plan. The fix record has no separate plan.
+- Any ADRs named in spec/plan front-matter `related_adrs`. In the fix lane, read them from the fix record.
 - The feature branch's commit log since divergence from mainline (`git log mainline..HEAD --oneline`) and the diff (`git diff mainline...HEAD --stat` — three dots, against the merge base) to ground the reconciliation in actual code changes. Skip if the working tree is clean and the branch is at the mainline tip (rare in practice).
 
-If the active feature's spec or plan can't be read, surface that and stop — checkpoint can't propose amendments against missing docs.
+If the active feature's spec or plan can't be read, surface that and stop — checkpoint can't propose amendments against missing docs. In the fix lane, the same rule applies to the fix record.
 
-**Writes:** none — reads the spec, plan, and `.claude/state.md` to ground the proposal.
+**Writes:** none — reads the spec, plan (or the fix record in the fix lane), and `.claude/state.md` to ground the proposal.
 
 ### Phase B — Identify scope
 
 Based on arguments:
 
-- **Amendment mode (Pattern A):** Restate the user's described change in one sentence. Confirm the restatement matches intent. If the change touches concepts outside the spec's current scope, flag it and ask whether to amend in place or escalate (see documenter's "When to escalate").
+- **Amendment mode (Pattern A):** In the fix lane, an amendment edits the fix record. Restate the user's described change in one sentence. Confirm the restatement matches intent. If the change touches concepts outside the spec's current scope, flag it and ask whether to amend in place or escalate (see documenter's "When to escalate").
 
 - **Park mode (Pattern C):** Confirm the user wants to park (one quick confirmation — park is reversible but mildly annoying to undo, so explicit confirmation is cheap insurance). Capture the optional reason note.
 
@@ -56,7 +57,7 @@ Per the documenter skill's "Propose before writing. Always." discipline:
 
 - For amendment-mode and spec-gap (Pattern B, often invoked here via plan-time work): identify affected docs per the documenter skill's "What lives where" table. Produce a proposal that names each affected file and the specific edits (line-level diff for small, section-level summary for large). Include any required `status` lifecycle updates per the "Status and lifecycle handling" rules.
 
-- For park-mode: produce the state.md edit (Active feature → none; Phase → idle; Spec/Plan/Next step → —; append Parked features entry with branch name, last completed step, optional reason). Show the edit.
+- For park-mode: produce the state.md edit (Active feature → none; Phase → idle; Spec/Plan/Next step → —; append Parked features entry with branch name, last completed step, optional reason). In the fix lane, also clear `Lane` and `Source` to `—`. Record both values in the Parked features entry so resume restores them. Show the edit.
 
 - For no-args reconciliation: run the lightweight drift checks (owned_files coherence, state.md coherence, front-matter coherence). Surface findings; if drift is found, propose targeted fixes. If clean, say so explicitly and exit Phase C without a proposal.
 
@@ -82,7 +83,7 @@ Pause for the user. Surface, in one short message:
 - For park mode: one line confirming the feature is parked and naming the branch that remains.
 - For no-args mode with no drift: one line "no drift detected."
 
-Propose a commit for the amendment before exiting — same shape as the engineer skill's commit substep. Subject names the amendment pattern (e.g., `/checkpoint A: <description>`, `/checkpoint B: <spec gap>`, `/checkpoint C: park <slug>`, `/checkpoint D: <drift resolution>`). Body: one paragraph naming the docs touched and what was changed. Stage only the files the documenter actually amended (typically spec + plan + state.md; for ADR work, the ADR + spec front-matter `related_adrs`). Never `git add -A`.
+Propose a commit for the amendment before exiting — same shape as the engineer skill's commit substep. Subject names the amendment pattern (e.g., `/checkpoint A: <description>`, `/checkpoint B: <spec gap>`, `/checkpoint C: park <slug>`, `/checkpoint D: <drift resolution>`). Body: one paragraph naming the docs touched and what was changed. Stage only the files the documenter actually amended (typically spec + plan + state.md, or the fix record + state.md in the fix lane; for ADR work, the ADR + spec front-matter `related_adrs`). Never `git add -A`.
 
 Wait for user confirmation. On decline, leave the proposal visible and exit without committing — the amendment may need further iteration, may batch with other in-flight work, or may belong in a different shape. The propose-then-easy-decline pattern preserves the user's right to defer while ending the silent-omission failure mode the older "do not commit" wording produced.
 
@@ -91,7 +92,7 @@ Wait for user confirmation. On decline, leave the proposal visible and exit with
 Stop and surface to the user (do not auto-recover) if:
 
 - Preconditions fail (no active feature in state.md and the request requires one).
-- The active spec or plan can't be read.
+- The active spec or plan (or the fix record in the fix lane) can't be read.
 - The amendment scope is unclear and the user can't disambiguate.
 - The user proposes an amendment that would violate an accepted ADR; surface the conflict and recommend either superseding the ADR or revising the amendment.
 - The amendment is so substantial it's effectively a new feature; recommend `/feature-start <new-name>` with the current feature parked.
