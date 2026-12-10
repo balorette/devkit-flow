@@ -183,6 +183,19 @@ If none of those apply, leave `docs/domains/` untouched. Don't generate a domain
 
 **Writes:** `docs/domains/<domain>.md` for each domain the feature shifted, created if this feature is the first of its domain.
 
+### Project state doc updates
+
+Some projects keep a long-lived doc of where things stand. When closeout has a confirmed path to it, propose a delta. Never create this doc.
+
+- Write the delta in the doc's own structure. Never restructure the doc.
+- Cover both facts about this merge and facts about the whole project, such as sprint position and finding counts.
+- Measure every value from the branch tip.
+- Name the branch and the SHA for every measured value, as in "measured on `<branch>` at `<sha>`, before #N merged". Never write "on main".
+- Say how a count was counted, as the doc already does.
+- Write the landing date as the date.
+
+**Writes:** the project state doc at the path closeout confirmed, edited in place and never created.
+
 ### Summaries are immutable after a few days
 
 Per the discipline at the top of this skill, summaries are not edited beyond a brief window post-merge for late-discovered context. Get them right at merge time; treat them as history once they're a week old. If a follow-up feature reveals the summary was wrong, the right answer is to address it in the follow-up's summary, not retroactively rewrite history.
@@ -226,11 +239,15 @@ Categories map to producers: **`CONF`** (conformance-reviewer), **`SEC`** (secur
 
 A `DEG` row's Severity is `—` on purpose. A degradation is not a finding about the code; it is a fact about how much the record can be trusted, and grading it invites the arithmetic where two mediums make a high. What matters is that it is **open** — an open `DEG` row means an advertised guarantee did not hold and nobody has decided what to do about it. `/feature-merge` surfaces open `DEG` rows at the merge proposal and asks before proceeding.
 
-### Two rules
+The first word of the Status cell comes from five values: `open`, `partly closed`, `dormant`, `accepted`, `closed`. Text after the first word stays free. A citation follows the word, as in `closed (#191)`.
+
+### Three rules
 
 **Rows are never closed automatically.** `/checkpoint` and `/feature-merge` *propose* closure; the user confirms. Same cardinal discipline as every other durable doc — and a finding auto-closed because its file changed is a finding nobody actually resolved.
 
 **A ledger nobody reads is worse than none.** `pm` reads it during `/feature-start`'s orient phase, so open findings in the area of new work surface as prior art. If that stops happening, this file is a graveyard that costs maintenance and returns nothing — delete it rather than maintain it.
+
+**While the PR is open, a closure cites it.** While `Phase: in-review`, change a Status cell to `closed` or `partly closed` only with `(#N)` in the same edit. The user has already confirmed that closure. A new `open` row gets no citation.
 
 ## Status and lifecycle handling
 
@@ -246,7 +263,10 @@ Specs and plans have `status:` front-matter that tracks lifecycle. Amendments mu
 
 The one-line amendment note goes in the relevant section's body (e.g., for a Prerequisites add-on, a `> **Amendment 2026-MM-DD:** ...` blockquote at the section head). For multiple amendments on the same doc, append; don't overwrite. The amendment history is part of the doc.
 
-For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new ADR whose Decision says "Supersedes ADR-NNNN" with reasoning. The old ADR's Status changes to `Superseded by ADR-MMMM` — that's the one allowed edit.
+For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new ADR whose Decision says "Supersedes ADR-NNNN" with reasoning. Two edits to an accepted ADR are allowed, and both change only the Status value.
+
+- A superseded ADR's Status changes to `Superseded by ADR-MMMM`.
+- A proposed ADR's Status changes to `Accepted in #<n>` in PR flow, or `Accepted <YYYY-MM-DD>` in local-merge flow. `/feature-merge`'s landing step makes this edit.
 
 ## Section-depth preservation
 
@@ -315,6 +335,7 @@ You are a skill: you write durable docs, and you never stage or commit them. The
 | Pattern A amendments | `/checkpoint`'s commit proposal |
 | Pattern C's `state.md` park transition | `/checkpoint`'s commit proposal |
 | The summary, and any domain docs | `/feature-merge` → *Commit the closeout docs* |
+| Project state doc updates | `/feature-merge` → *Commit the closeout docs* |
 | Summary amendments during review | `/pr-review` → Phase D stage 4 |
 
 This table is why the declarations exist. A command reading them stages what you produced; a write you perform and do not declare is invisible to every one of them, survives the run uncommitted, and halts the next command on its own clean-tree precondition.
