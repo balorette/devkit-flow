@@ -1,6 +1,6 @@
 # ADR-0011: Records Land With the Merge, and Fixes Get a Lane
 
-**Status:** Accepted — plan not yet authored
+**Status:** Accepted — built in 0.15.0, unvalidated
 **Date:** 2026-12-10
 **Deciders:** [user], Claude (design partner)
 **Issues:** [#16](https://github.com/balorette/devkit-flow/issues/16), [#24](https://github.com/balorette/devkit-flow/issues/24) (0.15.0) · [#15](https://github.com/balorette/devkit-flow/issues/15) phase 1 (0.16.0)
@@ -274,6 +274,8 @@ New housekeeping command, `pack/commands/record-merge.md`: `/record-merge <PR> [
 - **Backfill**: a PR that went through `/feature-merge` before 0.15.0. Its summary exists but cannot cite the PR. Detect it by a summary whose `feature:` slug matches the PR's head branch, or by a `/feature-merge: closeout (<slug> merged)` commit on mainline after the merge. Do **not** write a second summary, and do **not** write the "no gates ran" line. The gates ran. Propose the landing writes that the PR missed: the citation in the existing summary, the ledger citations, ADR acceptance, and the state-doc delta. This mode is how the target's eight Proposed ADRs get an answer.
 - **Record**: every other merged PR. Run Phases A to C below.
 
+> **Amendment (2026-12-10) — backfill states nothing about gates, and a link is only a candidate.** The backfill bullet above says "The gates ran." `/record-merge` does not assert that. Nothing in it checks which gates saw the code that merged, so backfill writes citations only. It neither adds nor removes the "no gates ran" line. Detection has four rules, in order: the canonical citation, a `feature:` slug that matches the head branch, a summary that links the PR in another form, and a closeout commit for the slug. The third rule only offers a candidate. The user confirms it, or the PR falls through to the fourth rule. A link alone never selects backfill.
+
 **Phase A — Read.** Read the PR title, body, merge date, changed files, and `closingIssuesReferences`. Find ledger IDs in the title and body. Find ADRs that the PR's diff introduced.
 
 **Phase B — Propose.** Propose a short summary in the fix-summary shape, from the PR body and the diff. Check each claim per `documenter`'s claim check. Propose closure for each ledger row that the PR names, with `(#N)`. Propose ADR status changes per § 4, and a project state doc delta per § 3. The user confirms each item.
@@ -309,6 +311,8 @@ The comment block also gains a note for § 6a. In PR flow, between merges, mainl
 
 `pack/MIGRATIONS.md` § 0.15.0 names three hunks: the two field lines, the two field docs, and the § 6a note with its changed sentence. Each one gets an anchored, smallest-unit entry.
 
+> **Amendment (2026-12-10) — the field docs name both flows, and the migration has four hunks.** The `Source` doc does not say "Cleared at closeout", because PR-flow closeout writes nothing to mainline (§ 1). It says that in PR flow the next `/feature-start` or `/fix` clears the field, and in local-merge flow `/feature-merge` clears it. Review found the same false claim in the `Summary` doc, the `PR` doc, and the Open-questions paragraph about `Phase: in-review`. All three gained the same two-flow wording. So `pack/MIGRATIONS.md` § 0.15.0 names four hunks: the two field lines, the two field docs, the § 6a note with its changed sentence, and the three reworded "cleared at" statements.
+
 ### 6a. The `state.md` clear moves to the next start
 
 In PR flow, mainline's `.claude/state.md` arrives with the feature's merge. It still reads `Phase: in-review` and names the merged PR. Closeout no longer clears it (§ 1).
@@ -319,6 +323,8 @@ In PR flow, mainline's `.claude/state.md` arrives with the feature's merge. It s
 - **`/record-merge` does not touch it.** A records PR that edits `state.md` would conflict with any lane branch in flight, because that branch edits the same file.
 - **When `PR:` names a PR that has not merged**, stop and report. Mainline should not hold an open PR's state.
 - **When `gh` fails**, ask whether the PR merged. Never treat a failed call as "not merged". This is the existing rule.
+
+> **Amendment (2026-12-10) — the clear covers a merged lane in any phase, and resets the whole idle shape.** `/feature-start` § *Preconditions* treats the state as idle when the lane's PR has merged, whatever its `Phase`. The forge can merge the PR before the landing and transition commits are pushed. Then mainline's `state.md` shows a phase other than `in-review` and `PR: —`. So the check reads `PR:` when it is set. When `PR:` is `—`, it runs `gh pr list --head <Active branch> --state merged`. It makes no `gh` call when `Active feature` is `none`. On the merged path, `/feature-start` and `/fix` reset `state.md` to the idle pointer shape before they write the new lane. They write the `## Last merge` entry, clear `PR`, `Summary`, `Gated baseline`, and `Source`, remove `## Completed steps`, set `## Open questions` back to `- (none)`, and keep `## Parked features`. Without the reset, each new lane inherited the merged lane's step list and open questions. Gate 2 cross-checks `## Completed steps`, so it could count steps that the new lane never ran.
 
 **What a reader on mainline sees.** Between merges, mainline's `state.md` names the last merged feature with `Phase: in-review`. The template's comment says that this means idle. A reader on mainline must not act on that feature.
 
