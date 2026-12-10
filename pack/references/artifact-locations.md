@@ -2,7 +2,7 @@
 
 Where this project's specs, plans, and summaries live, and how to find out rather than assume.
 
-`adr-registry.md` is the same procedure for ADRs, which additionally have allocation semantics — floor-plus-one, re-scan before allocate. This file covers the three artifacts that have locations but no IDs. Cite it; do not restate it.
+`adr-registry.md` is the same procedure for ADRs, which additionally have allocation semantics — floor-plus-one, re-scan before allocate. This file covers the three artifacts that have locations but no IDs, and one project-owned doc that behaves differently (§ *The project state doc*). Cite it; do not restate it.
 
 ## Why this exists
 
@@ -101,7 +101,20 @@ The date is the artifact's **creation** date and does not change when the artifa
 
 **Write the path into `state.md` the moment the artifact is created.** The date in the filename is the *creation* date, which belongs to the invocation that created it — a later invocation cannot compute it, and `/pr-review` amends the summary in a session that may be days after `/feature-merge` wrote it. All three fields exist for this reason; a discovered *directory* is not enough to find a dated *file*.
 
-Two artifacts are deliberately excluded:
+Three artifacts are deliberately excluded:
 
+- **The project state doc** is not dated. It is long-lived, like a domain doc. See § *The project state doc*.
 - **Domain docs** (`docs/domains/<domain>.md`) are not dated. A domain doc is per-domain and long-lived, amended at every merge; a creation date on it would assert something false.
 - **ADRs** are not dated. They carry a monotonic ID, and `adr-registry.md` owns their discovery — a date would compete with the registry rather than complement it.
+
+## The project state doc
+
+Some projects keep their own durable "where things stand" doc, such as `STATE.md`. The pack never writes it into existence. Closeout may propose updates to it once the project confirms it. It differs from specs, plans, and summaries in three ways.
+
+1. **No default.** When discovery finds nothing, create nothing.
+2. **Always § *Confirm*.** The pack never wrote this file, so every candidate goes to the user. Ask: "Is `<path>` the project's state doc, and should closeout propose updates to it?"
+3. **Record both answers.** Record `Project state doc: <path>` or `Project state doc: none` in `CLAUDE.md` conventions. A recorded `none` stops the next command from asking again.
+
+**Scan.** Read the `CLAUDE.md` record first. A recorded path or a recorded `none` is final. Otherwise search the repo root and `docs/` recursively for the names `STATE.md`, `STATUS.md`, and `PROJECT_STATE.md`, case-insensitive. Exclude `.claude/state.md`, which is the pack's own pointer.
+
+**Resolve it at first need.** `/adopt` resolves it with the other artifact homes. `/feature-merge` and `/record-merge` resolve it when no record exists. This type walks the same chain as the others and exits on its own.
