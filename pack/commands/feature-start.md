@@ -22,7 +22,7 @@ Before doing anything visible to the user:
 
 If any precondition fails, surface what's blocking and stop. The most common case is an unfinished prior feature: the user resolves it (merge, abandon, or explicitly branch out) before starting the next one.
 
-**Merged state.** In PR flow, `/feature-merge` does not clear `.claude/state.md` on mainline. Between merges it still names the last merged feature. Treat that state as idle when its PR has merged, whatever its `Phase`. Follow these steps in order.
+**Merged state.** In PR flow, `/feature-merge` does not clear `.claude/state.md` on mainline. Between merges it still names the last merged feature. Treat that state as idle when its PR has merged, whatever its `Phase`. This check runs only when `Active feature` names a feature. When `Active feature` is `none`, skip it, make no `gh` call, and let the precondition pass. Otherwise follow these steps in order.
 
 1. Read `PR:` from `state.md`. When it is set, normalize it as `/feature-merge` § *Preconditions* describes, then run `gh pr view <normalized> --json state,mergedAt`.
 2. When `PR:` is `—`, run `gh pr list --head <Active branch> --state merged --json number,mergedAt`. The forge may have merged the PR before the landing commits were pushed.
@@ -130,7 +130,7 @@ Then write the new feature's state:
 - `Plan: —`
 - `Next step: —`
 
-When `state.md` lacks the `Lane:` or `Source:` line, add it. Name the 0.15.0 migration in the report, because that install has not applied it.
+When `state.md` lacks the `Lane:` or `Source:` line, add it. Read an absent `Lane:` as `feature` and an absent `Source:` as `—`. Name the 0.15.0 migration in the report, because that install has not applied it.
 
 Leave `## Open questions` alone unless the brainstorm surfaced something deferred.
 
