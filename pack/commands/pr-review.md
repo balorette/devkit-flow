@@ -14,8 +14,11 @@ Drive the review-response loop for a feature whose PR is open. One `/pr-review` 
 ## Preconditions
 
 1. Read `.claude/state.md`. `Phase` is `in-review` with `PR:` set, **or** a PR is discoverable for the current branch (`gh pr view --json number`).
-2. `gh` is available and authenticated (`gh auth status`). If not, offer the **paste-in fallback**: the user pastes the review comments, the pack triages them and drafts replies for the user to post by hand. Everything below applies except Phase A's fetch and Phase D's posting.
-3. If no PR exists at all, stop and point at `/feature-merge` — the PR has to be opened before it can be reviewed.
+2. When `Active feature` is not `none`, check that the current branch matches `Active branch`. When it does not match, stop and report both branches.
+   - When the current branch is mainline, `state.md` names a lane that is not active on this branch. In PR flow, that is the last merged lane. `/feature-start` § *Preconditions* reads it as idle.
+   - In that state, propose no `review:` commit and no push. Point the user at `/feature-start` or `/fix`.
+3. `gh` is available and authenticated (`gh auth status`). If not, offer the **paste-in fallback**: the user pastes the review comments, the pack triages them and drafts replies for the user to post by hand. Everything below applies except Phase A's fetch and Phase D's posting.
+4. If no PR exists at all, stop and point at `/feature-merge` — the PR has to be opened before it can be reviewed.
 
 If `Phase: in-review` but no PR can be found, state and reality disagree. Surface both and stop; do not silently re-open a PR and do not silently reset the phase.
 
@@ -57,7 +60,7 @@ Also read the active spec, the plan, and any ADRs named in their front-matter. Y
 
 **Check for a moved mainline before triage.** Run this check on every pass while the PR is open. Run `.claude/references/landing-records.md` § *Stale records*. When the records are stale, report that `<mainline>` moved. Then propose the branch update that section names. When the user declines, say plainly that the records are measured against a moved `<mainline>`. Then continue. When the test does not run, report the error and say the records may be stale. Then continue.
 
-**Writes:** none, except the branch update when the user confirms it. That update changes branch history or content and stops this pass.
+**Writes:** none, except the branch update when the user confirms it. That update changes branch history or content and stops this pass. Then tell the user to run `/pr-review` again.
 
 ### Phase B — Triage
 
@@ -122,6 +125,7 @@ If every thread is answered and the working tree is clean, suggest re-running `/
 Stop and surface to the user (do not auto-recover) if:
 
 - `Phase: in-review` but no PR can be found for the branch.
+- The current branch does not match `Active branch`. On mainline, point the user at `/feature-start` or `/fix`.
 - `gh` is unavailable or unauthenticated and the user declines the paste-in fallback.
 - A finding contradicts an approved spec (or the fix record's contract) and the user has not chosen between amending and declining.
 - A review fix cannot be brought green within the current step.

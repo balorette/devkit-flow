@@ -324,6 +324,8 @@ In PR flow, mainline's `.claude/state.md` arrives with the feature's merge. It s
 
 **Effect on other readers.** `/build`, `/checkpoint`, and `/pr-review` already check that the current branch matches `Active branch`. On mainline, that check fails, so they stop. The drift hook must stay silent on mainline in this state. The builder checks this (*Left to the builder*).
 
+> **Amendment (2026-12-10) — this slice adds the branch check.** The paragraph above states the check as already present. It was not. `/checkpoint` checked only that `Active feature` is not `none`. `/pr-review` passed on mainline, because mainline's `state.md` reads `Phase: in-review` with `PR:` set, so it could propose `review:` commits and a push of mainline. `/build` had no branch check either. This slice adds one to all three: when `Active feature` is not `none`, the current branch must match `Active branch`. On mainline, each command stops and points at `/feature-start` or `/fix`. `/checkpoint` keeps its no-active-feature exception for a `CLAUDE.md` or orientation amendment.
+
 ### 7. Tracker phase 1 (0.16.0): direction
 
 This ADR fixes the direction. The 0.16.0 plan is written after the 0.15.0 dogfood (working principle 2). The #15 comment of 2026-12-02 is the base, with these changes:

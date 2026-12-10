@@ -18,7 +18,11 @@ Argument shape is heuristic; if ambiguous, ask the user before assuming.
 
 1. Read `.claude/state.md`.
 2. Verify: `Active feature` is not `none`. If there is no active feature, surface that and stop — there's nothing to checkpoint against. (Exception: a no-args invocation can still propose to amend `CLAUDE.md` (project conventions) or `.claude/devkit-orientation.md` (pack-owned memory layout — rare, see the documenter skill for the cross-feature blast-radius note), but that's an unusual case; confirm with the user before proceeding.)
-3. Working tree may have uncommitted changes; `/checkpoint` reads the diff to inform the proposal but does not stage or commit anything itself. Amendment commits are a separate user action after the documenter applies edits.
+3. When `Active feature` is not `none`, check that the current branch matches `Active branch`. When it does not match, stop and report both branches.
+   - When the current branch is mainline, `state.md` names a lane that is not active on this branch. In PR flow, that is the last merged lane. `/feature-start` § *Preconditions* reads it as idle.
+   - In that state, amend nothing and propose no commit on mainline. Point the user at `/feature-start` or `/fix`.
+   - When `Active feature` is `none`, skip this check. The exception in step 2 applies as before.
+4. Working tree may have uncommitted changes; `/checkpoint` reads the diff to inform the proposal but does not stage or commit anything itself. Amendment commits are a separate user action after the documenter applies edits.
 
 If preconditions pass, load the `documenter` skill and proceed to the right phase based on argument shape.
 
@@ -91,7 +95,7 @@ Wait for user confirmation. On decline, leave the proposal visible and exit with
 
 Stop and surface to the user (do not auto-recover) if:
 
-- Preconditions fail (no active feature in state.md and the request requires one).
+- Preconditions fail (no active feature in state.md and the request requires one, or the current branch does not match `Active branch`).
 - The active spec or plan (or the fix record in the fix lane) can't be read.
 - The amendment scope is unclear and the user can't disambiguate.
 - The user proposes an amendment that would violate an accepted ADR; surface the conflict and recommend either superseding the ADR or revising the amendment.

@@ -11,6 +11,7 @@ Before doing anything:
 1. Read `.claude/state.md`.
 2. Verify all of the following — if any is false, **stop and report what is missing** (do not work around it):
    - `Active feature` is not `none`.
+   - The current branch matches `Active branch`. When the current branch is mainline, `state.md` names a lane that is not active on this branch. In PR flow, that is the last merged lane, which `/feature-start` § *Preconditions* reads as idle. Point the user at `/feature-start` or `/fix`.
    - Read `Lane:`. A missing `Lane:` line reads as `feature`.
    - For `Lane: feature`:
      - `Plan` points to an existing file.
