@@ -124,7 +124,7 @@ The landing step measures whole-project facts from the branch tip, such as count
 3. Read the exit code. Exit 0 means the records are current. Exit 1 means the records are stale.
 4. When the exit code is another value, the test did not run. Report the error. Never read it as current.
 
-**When to run the test.** Run it on every `in-review` pass. `/feature-merge` runs it before it reports a quiet rerun. `/pr-review` runs it in Phase A.
+**When to run the test.** Run it on every `in-review` pass while the PR is open. Run it before any gate runs. `/feature-merge` runs it on a quiet rerun and on a gate rerun. `/pr-review` runs it in Phase A.
 
 **When the records are stale:**
 
