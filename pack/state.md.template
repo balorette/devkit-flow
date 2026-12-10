@@ -52,11 +52,13 @@ Field meanings:
   Summary         path to the feature summary once /feature-merge writes
                   it, or "—". Recorded because the filename carries a
                   creation date a later invocation cannot compute --
-                  /pr-review amends this file days later. Cleared at
-                  closeout with the rest.
+                  /pr-review amends this file days later. In PR flow the
+                  next `/feature-start` or `/fix` clears it. In local-merge
+                  flow `/feature-merge` clears it.
   PR              URL or owner/repo#N while Phase is in-review; "—" otherwise.
-                  Set by /feature-merge when it opens the PR; cleared at
-                  closeout once the PR has merged.
+                  Set by /feature-merge when it opens the PR. In PR flow the
+                  next `/feature-start` or `/fix` clears it. In local-merge
+                  flow `/feature-merge` clears it.
   Gated baseline  the last commit whose CONTENT passed gates 1-3 -- the tip
                   before the state.md-only transition commit, set when the PR
                   opens and after every successful gate rerun. /feature-merge
@@ -72,8 +74,9 @@ The Open questions section captures things deferred mid-feature that need
 the user's input. /checkpoint reads and helps resolve these.
 
 During Phase: in-review it holds review findings accepted for THIS
-feature and not yet fixed. It is cleared at /feature-merge, so anything
-deferred PAST this feature must go to the findings ledger instead --
+feature and not yet fixed. In PR flow the next /feature-start or /fix
+clears it. In local-merge flow /feature-merge clears it. Either way,
+anything deferred PAST this feature must go to the findings ledger instead --
 /pr-review routes cross-feature deferrals there as REV rows. Parking a
 durable finding here discards it at merge.
 

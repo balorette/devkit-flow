@@ -26,7 +26,7 @@ Naming the hunk closes the other half. `tests/test_migrations_snapshot.py` guara
 
 ### `.claude/state.md`
 
-Three template hunks. Place each one in *your* copy and leave your own additions alone.
+Four template hunks. Place each one in *your* copy and leave your own additions alone.
 
 - **Template hunk 1:** two new field lines in the header, directly after `**Phase:**`. Nothing is replaced.
 
@@ -67,9 +67,66 @@ Three template hunks. Place each one in *your* copy and leave your own additions
 
   Keep your own line breaks. Leave the rest of the paragraph alone.
 
+- **Template hunk 4:** three "cleared at" statements. They said closeout clears the field. That is false in PR flow, where closeout writes nothing to mainline. Replace each **single sentence** and leave the rest of its entry alone.
+
+  In the `Summary` field doc, replace:
+
+  ```
+  Cleared at closeout with the rest.
+  ```
+
+  with:
+
+  ```
+  In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
+  ```
+
+  In the `PR` field doc, replace:
+
+  ```
+  cleared at closeout once the PR has merged.
+  ```
+
+  with:
+
+  ```
+  In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
+  ```
+
+  The `PR` sentence before it now ends with a period instead of a semicolon: "Set by /feature-merge when it opens the PR."
+
+  In the paragraph about `Phase: in-review` under the Open questions section, replace:
+
+  ```
+  It is cleared at /feature-merge, so anything deferred PAST this feature must go to the findings ledger instead
+  ```
+
+  with:
+
+  ```
+  In PR flow the next /feature-start or /fix clears it. In local-merge flow /feature-merge clears it. Either way, anything deferred PAST this feature must go to the findings ledger instead
+  ```
+
 ### `CLAUDE.md`
 
 `CLAUDE.md` did not change.
+
+### Pack-tracked files
+
+These arrive when you re-run `install.sh`. Nothing to edit by hand. This release adds:
+
+- **`pack/commands/fix.md`** (new). `/fix` opens a fix lane for a small defect.
+- **`pack/commands/record-merge.md`** (new). `/record-merge` records or backfills merged PRs through a records PR.
+- **`pack/references/landing-records.md`** (new). The landing step, the moved-mainline check, and ADR acceptance.
+
+These change:
+
+- **Commands:** `/feature-merge`, `/feature-start`, `/build`, `/checkpoint`, `/pr-review`, `/adopt`.
+- **Skills:** `engineer`, `documenter`, `ste-writing`.
+- **Agent:** `security-reviewer`.
+- **References:** `artifact-locations.md` and `writing-style.md`.
+- **Orientation:** `devkit-orientation.md`.
+- **Hook:** `doc-drift-detector.py` knows the fix lane and stays silent off the active branch.
 
 ## 0.14.1
 
