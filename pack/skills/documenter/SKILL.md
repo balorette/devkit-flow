@@ -270,7 +270,7 @@ The summary stays live during review. When an accepted finding changes shipped b
 
 ## The findings ledger
 
-Findings outlive the feature that produced them. `security-reviewer`'s non-critical items, external review feedback accepted but deferred, `architect` recommendations that produced no ADR — all of these used to land in a summary doc nobody reopens, or in `state.md`'s `## Open questions`, which `/feature-merge` **clears**. The pack claims project-scope memory as a differentiator; findings are project-scope memory.
+Findings outlive the feature that produced them. `security-reviewer`'s non-critical items, external review feedback accepted but deferred, `architect` recommendations that produced no ADR — all of these used to land in a summary doc nobody reopens, or in `state.md`'s `## Open questions`, which the pack **clears** after the merge. In PR flow, the next `/feature-start` or `/fix` clears it. In local-merge flow, `/feature-merge` clears it. The pack claims project-scope memory as a differentiator; findings are project-scope memory.
 
 ### Its location is discovered, not assumed
 

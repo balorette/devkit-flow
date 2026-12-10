@@ -114,10 +114,13 @@ If the branch already exists (because a prior `/feature-start` attempt for the s
 
 Update `.claude/state.md`.
 
-When *Preconditions* took the merged path, do these first:
+When *Preconditions* took the merged path, first reset `state.md` to the idle pointer shape. Do these steps in order:
 
 1. Write a `## Last merge` entry: `<feature> (#<n>, merged <YYYY-MM-DD>)`. Take the date from `mergedAt`.
 2. Clear `PR`, `Summary`, `Gated baseline`, and `Source`.
+3. Remove the `## Completed steps` section. It lists the merged lane's steps, not this feature's.
+4. Set `## Open questions` back to `- (none)`. Its entries belong to the merged lane.
+5. Keep `## Parked features` unchanged.
 
 Then write the new feature's state:
 
@@ -132,7 +135,7 @@ Then write the new feature's state:
 
 When `state.md` lacks the `Lane:` or `Source:` line, add it. Read an absent `Lane:` as `feature` and an absent `Source:` as `—`. Name the 0.15.0 migration in the report, because that install has not applied it.
 
-Leave `## Open questions` alone unless the brainstorm surfaced something deferred.
+After any reset, leave `## Open questions` alone unless the brainstorm surfaced something deferred.
 
 **Writes:** `.claude/state.md`, including the `## Last merge` entry on the merged path.
 

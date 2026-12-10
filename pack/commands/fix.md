@@ -128,10 +128,10 @@ Start this phase only after the user confirms the contract.
    ```
 
 5. **State.** Update `.claude/state.md`.
-   - When *Preconditions* found a merged lane, first run the merged-path steps of `/feature-start` § *Phase G — State update*. They write the `## Last merge` entry and clear the old fields.
+   - When *Preconditions* found a merged lane, first run the merged-path steps of `/feature-start` § *Phase G — State update*. They reset `state.md` to the idle pointer shape. They write the `## Last merge` entry and clear the old fields. They remove `## Completed steps` and set `## Open questions` back to `- (none)`.
    - Then write the fields below.
    - When `state.md` lacks the `Lane:` or `Source:` line, add it after `Phase:`. Read an absent `Lane:` as `feature` and an absent `Source:` as `—`. Name the 0.15.0 migration in the Phase D report, because that install did not apply it.
-   - Leave `## Parked features` and `## Open questions` unchanged.
+   - After any reset, leave `## Parked features` and `## Open questions` unchanged.
 
    ```
    **Active feature:** <slug>
