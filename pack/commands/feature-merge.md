@@ -18,10 +18,10 @@ In **local-merge flow**, one invocation completes the feature lifecycle (or halt
 
 | Entry state | Behavior |
 |---|---|
-| `building` / `merging`, local-merge flow | The original path: gates 1–3 → summary → merge proposal → user merges → clear state. |
-| `building` / `merging`, PR flow | Gates 1–3 → summary → push → `gh pr create` → set `Phase: in-review` and `PR:`. **Do not clear state.** |
-| `in-review`, PR open, **gated content unchanged** | Report review status and open-thread count. Point at `/pr-review`. Run no gates — this content already passed them. |
-| `in-review`, PR open, **gated content changed** | Re-run gates 1–3 — the PR carries changes no gate has seen. **Commit whatever the gates wrote first** (Gate 2's reconciliation, Gate 3's `SEC` rows — see each gate's `**Writes:**`), *then* update `Gated baseline` and commit `.claude/state.md` alone, and push. Open `DEG` rows are surfaced before the baseline moves, and a Gate 3 that did not run leaves it where it stands — see *Update `Gated baseline`* below. Two commits, in that order — see *Why two commits* below. Do **not** re-create the PR. |
+| `building` / `merging`, local-merge flow | The original path: gates 1–3 → summary → land the records, with no PR citation → closeout docs commit → merge proposal → user merges → clear state. |
+| `building` / `merging`, PR flow | Gates 1–3 → summary → closeout docs commit → push → `gh pr create` → landing commit → set `Phase: in-review`, `PR:`, and `Gated baseline` → transition commit → push. **Do not clear state.** |
+| `in-review`, PR open, **gated content unchanged** | Run the stale check first (see *Before you report quiet* below). Then report review status and open-thread count. Point at `/pr-review`. Run no gates and no landing step — this content already passed them, and its records already landed. |
+| `in-review`, PR open, **gated content changed** | Re-run gates 1–3 — the PR carries changes no gate has seen. Then run *Land the records* again. **Commit whatever the gates and the landing step wrote first** (Gate 2's reconciliation, Gate 3's `SEC` rows, the landing writes — see each section's `**Writes:**`), *then* update `Gated baseline` and commit `.claude/state.md` alone, and push. Open `DEG` rows are surfaced before the baseline moves, and a Gate 3 that did not run leaves it where it stands — see *Update `Gated baseline`* below. Two commits, in that order — see *Why two commits* below. Do **not** re-create the PR. |
 | `in-review`, PR merged | Closeout only (see *After the merge*). **Skip the gates**; the merge already happened. |
 
 **Check merged state first, before any other precondition — and check it against the PR this feature recorded.** Read `.claude/state.md`'s `PR:` field, **normalize it**, then `gh pr view <normalized> --json state,mergedAt`. `state.md` documents that field as *URL or `owner/repo#N`*, and `gh pr view` accepts `<number> | <url> | <branch>` — so the `owner/repo#N` form the template explicitly permits is read as a **branch name in the current repository**, and the check fails on a value the pack told the user to write. `owner/repo#N` becomes `gh pr view N -R owner/repo`; a URL and a bare number pass through unchanged. With no argument, `gh pr view` reports *"the pull request that belongs to the current branch"*, which is a different question: on a head-deleting forge the closeout commonly runs from mainline, where no PR belongs to the branch at all, and from an unrelated branch it returns that branch's PR and decides this feature's path from it. The field holding the correct answer already exists — read it before using it, rather than reconstructing it from whatever is checked out. If `PR:` is unset, fall back to branch inference and say so. Normalize here rather than narrowing the template: `state.md` is **seeded**, so a shape change reaches existing installs only through `MIGRATIONS.md` and by hand, and an install that already recorded `owner/repo#N` would keep failing until someone edited it. If the PR has merged, skip to closeout (*After the merge*) — the *remote-agreement* preconditions below apply only while the PR is still **open**, and applying them to a merged PR breaks the closeout path outright.
@@ -63,13 +63,23 @@ Two things this gets right that the obvious versions do not:
 - **Not tip versus tip.** `/pr-review` commits its fixes and pushes them, so after it runs the local and remote tips agree while carrying commits no gate has ever seen. A rerun keyed on that would skip tests, docs reconciliation, and security review on precisely the code about to merge.
 - **Not SHA equality against the baseline.** Writing `Gated baseline` requires committing `state.md`, which changes the tip — so tip *never* equals baseline, and an equality check makes the no-gates branch unreachable from the moment the PR opens. The exclusion of `.claude/state.md` is what makes the comparison survive the command's own bookkeeping write. It is a **content** diff rather than a commit walk so that a change reverted within the PR correctly reads as unchanged.
 
+**Before you report quiet, check for a moved mainline.** The landing step measured whole-project facts from the branch tip. When another PR merges into `<mainline>` after that, those facts are stale. The discriminator cannot see this, because the branch content did not change.
+
+1. Run `.claude/references/landing-records.md` § *Stale records*.
+2. Report quiet only when the test finds the records current.
+3. When the records are stale, report that `<mainline>` moved after the landing step measured them. Then propose the branch update that § *Stale records* names. Wait for the user to confirm it.
+
+The update changes the branch content. The next run then finds the gated content changed. It re-runs gates 1–3 and runs *Land the records* again, so the gates also check the code that arrived from `<mainline>`.
+
 **Why two commits on a gate rerun.** Gate 2 reconciles documentation and Gate 3 can write `SEC` rows to the findings ledger — both leave files modified other than `state.md`, as each gate's `**Writes:**` declares. A single `state.md`-only commit strands them, and does so in two directions at once: the tree stays dirty, so the *next* invocation's own precondition ("no uncommitted changes to tracked files") halts on it — the row breaks the path it returns to — and the pushed `Gated baseline` asserts that content passed the gates while the gates' own output is absent from the branch.
 
-So: commit the gates' artifacts first, then set `Gated baseline` to *that* commit and commit `state.md` alone. The order matters in both directions. Baseline-then-artifacts would name a tip whose content the artifacts postdate; one combined commit would put non-`state.md` content in the transition commit, and the discriminator above excludes only `.claude/state.md`, so the next invocation would read the difference as ungated content and re-run gates that already passed.
+So: commit the gates' artifacts and the landing writes first, then set `Gated baseline` to *that* commit and commit `state.md` alone. The order matters in both directions. Baseline-then-artifacts would name a tip whose content the artifacts postdate; one combined commit would put non-`state.md` content in the transition commit, and the discriminator above excludes only `.claude/state.md`, so the next invocation would read the difference as ungated content and re-run gates that already passed.
 
 This is the same reasoning the closeout commit already applies one section down, where the ledger is staged "if Gate 3 wrote `SEC` rows to it" — an uncommitted ledger row is the durable-memory failure the ledger was added to fix, reproduced one layer down.
 
-Which flow applies is settled by *Flow detection* below (`CLAUDE.md` convention → infer from the repo → ask). The gates are identical in both flows, so that determination can wait until the proposal — but `Phase: in-review` only ever occurs in PR flow, so the last three rows need no detection.
+**The baseline commit carries records, not code.** On a rerun, *Land the records* runs after the gates. Its writes join the gate-artifacts commit, so that commit becomes `Gated baseline`. At PR creation, the tip before the transition commit is the landing commit. No gate read the landing writes, and no gate needs to. A landing write cites the PR or describes content that the gates already passed. It adds no behaviour for a gate to test. This holds only while the baseline commit holds records alone. So stage only the files that the gates and *Land the records* declare.
+
+Which flow applies is settled by *Flow detection* below (`CLAUDE.md` convention → infer from the repo → ask). The gates are identical in both flows, so that determination can wait until the summary is written — but `Phase: in-review` only ever occurs in PR flow, so the last three rows need no detection.
 
 Merged-state detection is `gh pr view <the normalized recorded PR> --json state,mergedAt` — the argument is not optional here; see the merged-state precondition above for why the current branch is the wrong question and how the recorded value is normalized. If `gh` fails or is unauthenticated, **ask the user whether the PR merged** — do not guess, and do not treat a failed call as "not merged."
 
@@ -184,25 +194,9 @@ Surface all proposed doc writes to the user before applying. The documenter skil
 
 This is the command's largest producer, and it is the one the closeout below is most likely to under-stage — the summary and the domain docs are new or newly-amended files that no other step names, and the `Summary:` field is what `/pr-review` reads days later to find the summary at all.
 
-### Commit the closeout docs — before proposing any integration
-
-Everything authored above is **uncommitted**. The preconditions demanded a clean tree, then this command dirtied it — and both `git push` and `git merge` transport only committed changes.
-
-Propose a commit for **the union of every `**Writes:**` declaration the steps that ran produced** — read them off those steps. On a full run the sections carrying declarations are **Orient, Gate 2, Gate 3, and *After all three gates pass***; go read those four and stage what they name.
-
-**That is a list of sections to read, deliberately, and not a list of files to stage** — the same rule `/feature-start` Phase H and `/plan` Phase G follow, and for the same reason. This paragraph previously enumerated the artifacts and named this closeout itself as one of the declaring sections. It is not: a carrier stages what producers declare, and the actual producer of the summary, the domain docs, and the `Summary:` field had no declaration at all. A reader following the derivation rule to the letter would have staged the `CLAUDE.md` entry, Gate 2's amendments, and the ledger — and dropped the summary.
-
-Two of the four are quiet in opposite ways. Gate 3's ledger row is **remote**: written at the ledger's resolved path, not somewhere obvious in the diff. A row written and not committed is absent from the pushed branch in PR flow and left untracked after integration in local flow, which is the durable-memory failure the ledger was added to fix, reproduced one layer down. Orient's `CLAUDE.md` entry is **conditional**: written only for an artifact type nothing had recorded before, and dropping it sends the next feature back to re-deriving a location this one settled. Subject: `/feature-merge: summary + state.md`. Stage them explicitly; never `git add -A`.
-
-**Record this commit's SHA.** It becomes `Gated baseline` at PR creation — it is the tip as it stands before the `state.md`-only transition commit, which is the one commit the discriminator's exclusion accounts for.
-
-Skip this and the failure is quiet in both flows. In PR flow the body assembles correctly from a summary that **is not in the branch**, so reviewers get a description of a file the PR does not contain. In local-merge flow the merge succeeds and leaves the summary sitting untracked in the working directory, belonging to a feature that no longer has an active state.
-
-Only after this commit lands do you proceed to *Merge proposal* or *PR creation*.
-
 ### Flow detection
 
-Before proposing anything, determine whether this project merges locally or through a PR. Same three-tier pattern as *Merge strategy* below, same no-silent-default rule:
+Before the closeout docs commit, determine whether this project merges locally or through a PR. That commit needs the answer, because in local-merge flow the landing writes join it. Same three-tier pattern as *Merge strategy* below, same no-silent-default rule:
 
 1. **`CLAUDE.md` convention.** If the project states a PR workflow (or states that it merges directly to mainline), follow it.
 2. **Infer from the repo.** A remote exists (`git remote -v`), `gh` is available and authenticated (`gh auth status`), and the mainline has merged PRs in its history (`gh pr list --state merged --limit 1`) → PR flow. A repo with **no remote is local-merge, unambiguously** — don't ask, and don't mention PRs.
@@ -211,6 +205,22 @@ Before proposing anything, determine whether this project merges locally or thro
 If `gh` is absent or unauthenticated but the project is otherwise PR-shaped, say so and offer the **draft-only path**: the pack prepares the branch, the summary, and a PR body, and the user opens the PR by hand. Same for non-GitHub forges — the pack does not shell out to `glab` or equivalents.
 
 **Writes:** none — reads the project's convention and the repo's shape, and reports which flow applies.
+
+### Commit the closeout docs — before proposing any integration
+
+Everything authored above is **uncommitted**. The preconditions demanded a clean tree, then this command dirtied it — and both `git push` and `git merge` transport only committed changes.
+
+Propose a commit for **the union of every `**Writes:**` declaration the steps that ran produced** — read them off those steps. On a full run the sections carrying declarations are **Orient, Gate 2, Gate 3, and *After all three gates pass***; go read those four and stage what they name. In local-merge flow, run *Land the records* below before this commit. Then read its declaration too. *Flow detection* also runs before this commit, and it declares no writes.
+
+**That is a list of sections to read, deliberately, and not a list of files to stage** — the same rule `/feature-start` Phase H and `/plan` Phase G follow, and for the same reason. This paragraph previously enumerated the artifacts and named this closeout itself as one of the declaring sections. It is not: a carrier stages what producers declare, and the actual producer of the summary, the domain docs, and the `Summary:` field had no declaration at all. A reader following the derivation rule to the letter would have staged the `CLAUDE.md` entry, Gate 2's amendments, and the ledger — and dropped the summary.
+
+Two of the four are quiet in opposite ways. Gate 3's ledger row is **remote**: written at the ledger's resolved path, not somewhere obvious in the diff. A row written and not committed is absent from the pushed branch in PR flow and left untracked after integration in local flow, which is the durable-memory failure the ledger was added to fix, reproduced one layer down. Orient's `CLAUDE.md` entry is **conditional**: written only for an artifact type nothing had recorded before, and dropping it sends the next feature back to re-deriving a location this one settled. Subject: `/feature-merge: summary + state.md`. Stage them explicitly; never `git add -A`.
+
+**In PR flow, this commit is not the baseline.** `Gated baseline` is the tip before the `state.md`-only transition commit, which is the one commit the discriminator's exclusion accounts for. *Land the records* makes a landing commit after this one, so that tip is the landing commit. This commit becomes `Gated baseline` only when the landing step writes nothing.
+
+Skip this and the failure is quiet in both flows. In PR flow the body assembles correctly from a summary that **is not in the branch**, so reviewers get a description of a file the PR does not contain. In local-merge flow the merge succeeds and leaves the summary sitting untracked in the working directory, belonging to a feature that no longer has an active state.
+
+Only after this commit lands do you proceed to *Merge proposal* or *PR creation*.
 
 ### Merge strategy
 
@@ -252,12 +262,23 @@ Propose, in one short message:
 - The push (`git push -u origin feature/<slug>`).
 - The `gh pr create` invocation, with `--title` from the spec's title and `--body-file` pointing at a temp file assembled per the `documenter` skill's *The summary as PR body* guidance. That guidance maps the summary into `.claude/references/agent-report.md`. Reviewers should arrive with the contract in front of them.
 - Whether the PR is a draft. Default is not-draft; honor a `CLAUDE.md` convention if one states otherwise.
+- The PR body note from `.claude/references/landing-records.md` § *Stale records*. Add it at the end of the body file, with `<mainline>` and `<sha>` filled in. It warns the person who merges that the records go stale when `<mainline>` moves.
+- The landing writes from *Land the records* below. Show each write, with `#<n>` as a placeholder.
 
-**Wait for user confirmation.** Opening a PR is outward-facing — it notifies reviewers and is visible to the whole team.
+**Wait for user confirmation.** Opening a PR is outward-facing — it notifies reviewers and is visible to the whole team. One confirmation covers the PR and the landing writes.
 
-On confirmation: push, create the PR, then set `.claude/state.md` to `Phase: in-review`, `PR: <url>`, and **`Gated baseline: <the closeout commit's SHA>`** — the tip as it stands *before* the transition commit below, not the SHA the gates ran against. The closeout commit lands after the gates too, so the gate-time SHA is already two commits behind by the time the PR opens. **Do not clear state** — the feature is still active until the PR merges.
+On confirmation, do these steps in order:
 
-**Then commit and push that transition.** Subject: `/feature-merge: in-review (PR #<n>)`, staging `.claude/state.md` only. It is written *after* the closeout commit and after the push, so without this step the tracked file is left dirty and the remote branch still says `Phase: building` with no PR and no baseline. Review is explicitly asynchronous — another session, clone, or worktree resuming the feature would read `building`, take the PR-creation path a second time, and open a duplicate PR. A later closeout in the original worktree can also fail outright, because checking out mainline over a dirty tracked `state.md` is exactly what its own preconditions forbid.
+1. Push the branch.
+2. Create the PR. `gh pr create` returns `#<n>`.
+3. Make the landing commit, per *Land the records* below.
+4. Set `.claude/state.md` to `Phase: in-review`, `PR: <url>`, and **`Gated baseline: <the landing commit's SHA>`**.
+5. Make the transition commit, described below.
+6. Push both commits.
+
+`Gated baseline` is the tip as it stands *before* the transition commit, not the SHA the gates ran against. That tip is now the landing commit. When the landing step writes nothing, the tip is the closeout docs commit. The closeout and landing commits both land after the gates, so the gate-time SHA is already behind when the PR opens. The landing commit carries records, not code. Its writes cite the PR and describe content that the gates already passed. *Why two commits* applies the same reasoning to the gate-artifacts commit on a rerun. **Do not clear state** — the feature is still active until the PR merges.
+
+**The transition commit.** Subject: `/feature-merge: in-review (PR #<n>)`, staging `.claude/state.md` only. It is written *after* the landing commit and after the first push, so without this step the tracked file is left dirty and the remote branch still says `Phase: building` with no PR and no baseline. Review is explicitly asynchronous — another session, clone, or worktree resuming the feature would read `building`, take the PR-creation path a second time, and open a duplicate PR. A later closeout in the original worktree can also fail outright, because checking out mainline over a dirty tracked `state.md` is exactly what its own preconditions forbid.
 
 Report the PR URL and point at `/pr-review`.
 
@@ -273,7 +294,38 @@ Update `Gated baseline` after **every** successful gate rerun — to the tip as 
 
 A stale baseline is worse than none: it makes ungated commits look gated.
 
-**Writes:** `.claude/state.md` — `Phase: in-review`, `PR: <url>`, and `Gated baseline: <SHA>` at PR creation, and `Gated baseline` again after every gate rerun. This section carries its own writes rather than deferring them to the closeout above: both the transition commit and the rerun commit stage `.claude/state.md` alone, and both land *after* the closeout commit has already been made and pushed.
+**Writes:** `.claude/state.md` — `Phase: in-review`, `PR: <url>`, and `Gated baseline: <SHA>` at PR creation, and `Gated baseline` again after every gate rerun. This section carries its own writes rather than deferring them to the closeout above: both the transition commit and the rerun commit stage `.claude/state.md` alone, and both land *after* the closeout commit and the commit that carries the landing writes.
+
+### Land the records
+
+This step writes the records that become true when the PR merges. Write them on the branch, so they arrive on `<mainline>` with the merge. `.claude/references/landing-records.md` holds the procedure. Read its *Inputs and order* section first. It defines `#<n>`, `<mainline>`, and the base side and head side of the change set.
+
+**In PR flow, at PR creation:**
+
+1. Before the PR-creation proposal, run §§ *Summary citation*, *Ledger citations*, *ADR acceptance*, and *Project state doc*, in that order. Use placeholders for `#<n>` and the PR URL. Put each write that they find in the PR-creation proposal. Hold every write until `gh pr create` returns.
+2. After `gh pr create` returns `#<n>`, make the writes that the user confirmed. Use the real number.
+3. Commit them. Subject: `/feature-merge: land records (PR #<n>)`. Stage only the files that this section's `**Writes:**` line names. Never use `git add -A`.
+4. Return to *PR creation (PR flow)*. Its transition commit sets `Gated baseline` to this commit's SHA. Its last step pushes both commits.
+
+When the step writes nothing, make no landing commit.
+
+**On a gate rerun:**
+
+1. Run this step after gates 1–3 pass.
+2. Read the PR number from `state.md`'s `PR:` field. The field holds a URL or `owner/repo#N`. Take `#<n>` from either form.
+3. Run the same four sections. Each one writes only what is missing, such as a row closed during review. A run on an unchanged tip writes nothing.
+4. Propose the writes. Wait for the user to confirm them.
+5. Put the confirmed writes in the gate-artifacts commit. *Why two commits* gives the order.
+6. Read the PR body note. When its `<sha>` is not the one that § *Stale records* names, propose the note update from that section.
+
+**In local-merge flow:**
+
+1. Run this step after *Flow detection* and before *Commit the closeout docs*. There is no `#<n>` and no landing commit.
+2. Run the sections that *Inputs and order* names for local-merge flow.
+3. Propose the writes. Wait for the user to confirm them.
+4. *Commit the closeout docs* stages the confirmed writes with the other closeout writes.
+
+**Writes:** the summary at `state.md`'s `Summary:` path (`pr:` and the link line, PR flow only) · the findings ledger (PR citations in Status cells, PR flow only) · each ADR file, or the decisions log (the status value) · the project state doc (a delta, when the project keeps one) · `CLAUDE.md` (the `Project state doc:` record, when § *Project state doc* resolves it). In PR flow, the landing commit carries them at PR creation, and the gate-artifacts commit carries them on a rerun. In local-merge flow, *Commit the closeout docs* carries them.
 
 ### After the merge
 
