@@ -48,9 +48,9 @@ Four template hunks. Place each one in *your* copy and leave your own additions 
                     merges also counts as idle. A missing line reads as
                     feature.
     Source          the issue and ledger refs the work answers. Required for a
-                    fix. Optional for a feature. "—" when idle. Cleared when
-                    the feature closes out, or when the next `/feature-start`
-                    or `/fix` overwrites it.
+                    fix. Optional for a feature. "—" when idle. In PR flow
+                    the next `/feature-start` or `/fix` clears it. In
+                    local-merge flow `/feature-merge` clears it.
   ```
 
 - **Template hunk 3:** one sentence in the first paragraph of that comment. Replace this **single sentence**:

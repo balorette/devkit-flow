@@ -45,9 +45,9 @@ Field meanings:
                   merges also counts as idle. A missing line reads as
                   feature.
   Source          the issue and ledger refs the work answers. Required for a
-                  fix. Optional for a feature. "—" when idle. Cleared when
-                  the feature closes out, or when the next `/feature-start`
-                  or `/fix` overwrites it.
+                  fix. Optional for a feature. "—" when idle. In PR flow
+                  the next `/feature-start` or `/fix` clears it. In
+                  local-merge flow `/feature-merge` clears it.
   Spec / Plan     paths to the active spec and plan, or "—" when idle
   Summary         path to the feature summary once /feature-merge writes
                   it, or "—". Recorded because the filename carries a
