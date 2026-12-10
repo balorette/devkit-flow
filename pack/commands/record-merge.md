@@ -68,10 +68,11 @@ Read every PR before you propose a write.
    - When the project keeps no ledger, say so. Propose no ledger writes in this run.
 6. **Introduced ADRs.** Find each ADR that the change set introduced, per `.claude/references/landing-records.md` § *ADR acceptance*, item 1.
 7. **Mode.** Take the PR's slug from its head branch name, after the last `/`. When the name has no `/`, the slug is the whole name. Then use the first rule that matches.
-   1. When a summary in the summaries directory cites the PR, use backfill mode. That file is the PR's summary. A summary cites the PR when its front-matter holds `pr: "#<n>"`, or when it links to the PR's `url`.
+   1. When a summary holds `pr: "#<n>"` in its front-matter, or the link line `**PR:** [#<n>](<url>)`, use backfill mode. That file is the PR's summary. § *Verify* checks these same two forms.
    2. When a summary's `feature:` front-matter equals the slug, use backfill mode. That file is the PR's summary.
-   3. When `<mainline>` holds a closeout commit for the slug after the merge, use backfill mode. Find it with `git log <mainline> --since=<mergedAt> --fixed-strings --grep="/feature-merge: closeout (<slug> merged)" --oneline`.
-   4. Otherwise, use record mode.
+   3. When a summary links to the PR's `url` in another form, that summary is a candidate only. Show it to the user. Ask whether it is the PR's summary. When the user says yes, use backfill mode with it. When the user says no, go to rule 4. A link alone never chooses backfill mode.
+   4. When `<mainline>` holds a closeout commit for the slug after the merge, use backfill mode. Find it with `git log <mainline> --since=<mergedAt> --fixed-strings --grep="/feature-merge: closeout (<slug> merged)" --oneline`.
+   5. Otherwise, use record mode.
 
    Two cases need the user.
    - When more than one summary matches, list them. Ask which one is the PR's summary.
@@ -98,13 +99,13 @@ For each PR, run the landing sections below with `#<n>` set to that PR. They are
 2. § *Ledger citations*.
 3. § *ADR acceptance*. Its named ADRs come from that summary's `related_adrs`.
 
-Do not propose a second summary. Do not propose the "no gates ran" line. `/feature-merge` ran its gates on this PR.
+Do not propose a second summary. Do not add the "no gates ran" line, and do not remove it. Backfill writes citations only. It states nothing about gates.
 
 Change nothing else in the summary. The `documenter` skill's § *Summaries are immutable after a few days* allows only this citation.
 
 **Record mode.** For each record PR, propose these items.
 
-1. **The summary.** Use the fix-summary shape in the `documenter` skill's § *The fix record*, with these changes.
+1. **The summary.** Use the fix-summary shape in the `documenter` skill's § *The fix record*, with these changes. Write only the parts below.
    - **Path.** Write it at `<summaries dir>/YYYY-MM-DD-<slug>.md`, per `.claude/references/artifact-locations.md` § *Name*. Use today's date. Confirm the slug with the user.
    - **Existing file.** When a file already exists at that path, stop and report it. The user decides whether to rename, replace, or abandon.
    - **Front-matter.** Write `feature: <slug>`, `pr: "#<n>"`, `source:`, and `related_adrs:`. `source:` lists the ledger IDs that Phase A found and each issue in `closingIssuesReferences`. Quote each issue ref, as in `"#157"`. `related_adrs:` lists the ADRs that the change set introduced.
@@ -115,7 +116,7 @@ Change nothing else in the summary. The `documenter` skill's § *Summaries are i
    - **`## What shipped`.** Write two or three sentences from the PR body and the change set.
    - **`## Closed`.** List each ledger row with its new Status. List each issue that closed.
    - **Issue state.** Read each issue in `closingIssuesReferences` with `gh issue view <number> --json state`. Add `-R owner/repo` for an issue in another repo. List an issue as closed only when its state is `CLOSED`.
-   - **Omitted sections.** Omit *Tests that reproduce*, *Security review notes*, and *Review notes*. This PR had no contract, no gate, and no pack review.
+   - **Omitted sections.** Write no other section. Omit *Sources*, *Threat model*, *Contract*, *Tests that reproduce*, *Security review notes*, and *Review notes*. This PR had no contract, no gate, and no pack review.
 2. **Claim check.** Check each claim in the summary before you show it, per the `documenter` skill's § *The cardinal discipline*, step 2.
    - For a claim about the code, cite `file:line` from the change set.
    - When only the PR body states a claim, say that the PR body states it. Do not present it as a fact that the pack checked.
@@ -137,9 +138,10 @@ Change nothing else in the summary. The `documenter` skill's § *Summaries are i
 
 **Show and wait.** Show the batch as a numbered list, one item for each write.
 
-1. Group the items by PR. Name the mode of each PR.
+1. Group the items by PR. Name the mode of each PR and the Phase A step 7 rule that chose it. For a backfill PR, name its summary path.
 2. Add the project state doc delta and the branch name at the end.
 3. Wait for the user to confirm each item. When the user corrects an item, revise it and show it again.
+   - When the user says that a backfill summary does not belong to the PR, use record mode for that PR. Propose its items again.
 
 Phase C writes only the confirmed items. When the user confirms no item, stop and report that nothing was written.
 
@@ -168,7 +170,7 @@ Start this phase only after the user confirms at least one item in Phase B.
 3. **Records PR, in PR flow.** Propose two operations in one message.
    - The push: `git push -u origin <branch>`.
    - The PR: `gh pr create --title "<commit subject>" --body-file <file>`. Build the body with the headings in `.claude/references/agent-report.md`.
-   - In the body, list each PR, its mode, and each record written for it. Say that this PR carries records and no code. For each record-mode PR, say that no pack gates ran on it.
+   - In the body, list each PR, its mode, and each record written for it. Say that this PR carries records and no code. For each PR whose summary holds the "no gates ran" line, say that no pack gates ran on it.
 
    Wait for the user to confirm. A PR is visible to the whole team.
 4. **Local-merge flow.** The commit lands on `<mainline>`. Do not push. The user pushes `<mainline>`, as in `/feature-merge`.
