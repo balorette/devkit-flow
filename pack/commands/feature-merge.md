@@ -96,6 +96,11 @@ Read `.claude/state.md`. Verify:
 4. No uncommitted changes to **tracked** files (`git diff --quiet && git diff --cached --quiet`). Untracked files do not block on their own, but they are not ignored — see the handling below.
 5. Current branch matches `Active branch` in state.md.
 
+Read `Lane:` in `.claude/state.md`. A missing `Lane:` line reads as `feature`. For `Lane: fix`, replace preconditions 2 and 3 with these checks:
+
+- `Summary` names the fix record, and its front-matter says `status: approved`.
+- `Source` names at least one ref. A `Source:` of `—` fails this check.
+
 If any precondition fails, **stop and report**. Common cases:
 - Uncommitted changes to tracked files → user commits or stashes; re-run.
 - Untracked files present → surface them and ask before proceeding. An untracked file is as likely to be a source file the engineer forgot to `git add` (which won't be in the merge — a real problem) as it is to be build detritus (harmless). Don't silently proceed past untracked files, and don't silently treat them as blocking; let the user commit the forgotten ones and confirm the rest are intended omissions, then re-run.
@@ -139,6 +144,8 @@ The distinction is not cosmetic. Any project with a CI config has already define
 
 ### Gate 2 — Docs reconciliation
 
+**In the fix lane** (`Lane: fix`), skip Gate 2. Say "fix lane: no spec to reconcile" in the run report. Then proceed to Gate 3. A fix has no spec and no plan to reconcile. The reproducing test from Red does the job of the coverage check for acceptance criteria.
+
 Load the `documenter` skill. Run a final-pass version of Pattern D (see the documenter skill's "Pattern D — On-demand reconciliation") **plus** an additional acceptance-criteria-coverage check:
 
 - **Pattern D checks:** `owned_files` coherence (any commits touching files outside scope?); state.md coherence (Spec/Plan paths exist; Phase makes sense for a feature about to merge); spec/plan front-matter coherence.
@@ -155,7 +162,7 @@ If anything is unaddressed:
 
 The user picks. Don't proceed past Gate 2 with a coverage gap silently.
 
-**Writes:** whatever the reconciliation amends — the summary, domain docs, and any spec or plan amendment.
+**Writes:** whatever the reconciliation amends — the summary, domain docs, and any spec or plan amendment. In the fix lane, none, because Gate 2 does not run.
 
 ### Gate 3 — Security review
 
@@ -165,6 +172,14 @@ Invoke the `security-reviewer` subagent in fresh context. Pass:
 - Paths to related ADRs from the spec/plan front-matter.
 - Path to the active plan (intent context only; not authoritative for security).
 - **When this run follows a fix made on Gate 3's own recommendation:** the prior finding, verbatim, and the commit or hunk that answers it. Say plainly that the reviewer is **grading its own prior recommendation**, and that the question is whether the mitigation achieves the property the finding named — not whether the code matches what was recommended. This input is what fresh context cannot supply: the reviewer has no way to know a hunk exists *because* Gate 3 asked for it, and will otherwise read the recommended pattern in the diff as evidence that the risk is handled.
+
+**In the fix lane** (`Lane: fix`), the fix record and the sources take the place of the spec and the plan:
+
+- Pass the fix record's path from `state.md`'s `Summary:` field. Its `## Threat model` section is the threat model.
+- Pass the text of each source in `Source:`. For a ledger row, pass the row and its detail. For an issue, pass its title and body.
+- Read each source as `/fix` Phase A reads it. When a source is now closed, report it and continue.
+- Pass the paths of the ADRs in the fix record's `related_adrs`.
+- Pass the diff command and the grading brief as the list above says.
 
 The subagent returns a structured findings document with severity-bucketed entries (critical / high / medium / low / informational).
 
@@ -188,12 +203,21 @@ Load the `documenter` skill again. Run the "Summary authoring" pattern (see the 
 1. **If `.claude/state.md`'s `Summary:` field is `—`, write the summary** per the documenter's summary checklist, at the summaries directory the Orient step above resolved, named per that reference's § *Name*. Include the security-reviewer's non-critical findings in the "Security review notes" section. **Record the path it was written to in `.claude/state.md`'s `Summary:` field** — the filename carries this invocation's date, and `/pr-review` amends the file in a session that may be days later and cannot recompute it.
 
    **If `Summary:` already names a file, amend that file — do not author a second one.** A gate rerun on `in-review` reaches this step with a summary already written, at a filename carrying the *first* invocation's date. Authoring again produces a second dated file and overwrites the pointer, which strands the reviewed summary at a path nothing names and leaves `/pr-review` amending a document the PR body was never built from. Read the field, open that file, and propose the delta.
+
+   **In the fix lane, `Summary:` names the fix record.** Amend it with the merge-time sections in the `documenter` skill's § *The fix record*. Never author a second summary for a fix.
 2. Update `docs/domains/<domain>.md` if the feature shifted domain vocabulary (per the documenter's "Domain doc updates" guidance). If `docs/domains/` doesn't exist and the feature is the project's first in a domain, create it.
 3. **Supersede mechanic.** If the feature's spec lists `supersedes:` in its front-matter (or the work-in-progress conversation has identified parked features this merge absorbs), update `.claude/state.md`'s Parked features section: change each superseded entry's note to `superseded by <this-feature> (merged YYYY-MM-DD)`. The parked branch is **not** deleted — it remains for historical reference and possible cherry-pick — but it's clearly marked closed.
+4. **In the fix lane, propose a closure for each ledger row in `Source:`.** An issue ref is not a ledger row. In PR flow, the PR body carries a `Closes` line for it (see *PR creation*).
+   - Propose `closed` when the fix answers the whole row.
+   - Propose `partly closed` when part of the row stays open. Name that part after the status words.
+   - Wait for the user to confirm each closure. Never close a row automatically.
+   - When a row's first word is already `closed`, skip it.
+   - While `Phase: in-review`, write `(#<n>)` in the same edit. The `documenter` skill's § *The findings ledger* states this rule.
+   - List each confirmed closure in the fix record's `## Closed` section, with the row's new Status.
 
 Surface all proposed doc writes to the user before applying. The documenter skill's cardinal "propose before writing" discipline holds at merge time too.
 
-**Writes:** the summary at the resolved summaries directory · `.claude/state.md` (the `Summary:` field, and the Parked features section when step 3 supersedes anything) · `docs/domains/<domain>.md` for each domain the feature shifted.
+**Writes:** the summary at the resolved summaries directory · `.claude/state.md` (the `Summary:` field, and the Parked features section when step 3 supersedes anything) · `docs/domains/<domain>.md` for each domain the feature shifted · in the fix lane, the fix record at the `Summary:` path, and the findings ledger (each `Source:` row closure that the user confirmed).
 
 This is the command's largest producer, and it is the one the closeout below is most likely to under-stage — the summary and the domain docs are new or newly-amended files that no other step names, and the `Summary:` field is what `/pr-review` reads days later to find the summary at all.
 
@@ -248,6 +272,8 @@ Propose, in one short message:
 - The post-merge cleanup (`git branch -d feature/<slug>` to delete the local branch after merge; or `git branch -m feature/<slug> archive/<slug>` to rename if the project archives rather than deletes).
 - The expectation that the user reviews `git log mainline..HEAD` (or equivalent) one last time before running.
 
+In the fix lane, use the branch that `Active branch` names in place of `feature/<slug>`. The default is `fix/<slug>`.
+
 **Wait for user confirmation.** Do not execute git merge ops without explicit go-ahead. Merge is the most irreversible action in this command; the friction is intentional.
 
 **Writes:** none — this section *reads* the findings ledger and proposes. Every artifact it names was written by an earlier section and staged by the closeout commit; the merge itself is the user's action.
@@ -263,7 +289,10 @@ This is the pack's untracked-files rule applied to assurance: *don't silently pr
 Propose, in one short message:
 
 - The push (`git push -u origin feature/<slug>`).
+  - In the fix lane, push the branch that `Active branch` names. The default is `fix/<slug>`.
 - The `gh pr create` invocation, with `--title` from the spec's title and `--body-file` pointing at a temp file assembled per the `documenter` skill's *The summary as PR body* guidance. That guidance maps the summary into `.claude/references/agent-report.md`. Reviewers should arrive with the contract in front of them.
+  - In the fix lane, take `--title` from the fix record's `#` title.
+  - In the fix lane, show each `Closes #<n>` line of the body in this proposal. The same guidance adds one line for each issue in `Source:`.
 - Whether the PR is a draft. Default is not-draft; honor a `CLAUDE.md` convention if one states otherwise.
 - The PR body note from `.claude/references/landing-records.md` § *Stale records*. Add it at the end of the body file, with `<mainline>` and `<sha>` filled in. It warns the person who merges that the records go stale when `<mainline>` moves.
 - The landing writes from *Land the records* below. Show each write, with `#<n>` as a placeholder.
