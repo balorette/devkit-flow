@@ -99,8 +99,10 @@ Park is the wrong transition when:
 
 When parking, propose the state.md edit (it's substantive). Confirm. Apply.
 
+Parking also clears `Lane:` and `Source:` to `—`. Record both values in the *Parked features* entry. Resume restores them from that entry.
 
-**Writes:** `.claude/state.md` — Active feature / Branch / Phase / Spec / Plan / Next step cleared to idle values, and an entry appended to *Parked features*.
+
+**Writes:** `.claude/state.md` — Active feature / Branch / Phase / Spec / Plan / Lane / Source / Next step cleared to idle values, and an entry appended to *Parked features* that records the Lane and Source values.
 
 ### Pattern D — On-demand reconciliation
 
@@ -143,6 +145,8 @@ Sections:
 
 ### Front-matter
 
+Local-merge flow:
+
 ```yaml
 ---
 feature: <slug>
@@ -154,7 +158,52 @@ supersedes: [<parked-feature-slugs, if any>]
 ---
 ```
 
+PR flow writes `pr: "#<n>"` at landing and no `merged:` key. The merge date lives in the forge.
+
+```yaml
+---
+feature: <slug>
+pr: "#<n>"
+spec: <the actual spec path>
+plan: <the actual plan path>
+related_adrs: [<numbers>]
+supersedes: [<parked-feature-slugs, if any>]
+---
+```
+
+**Writes:** the `pr:` key, in PR flow only, at landing. `/feature-merge` carries it in *Land the records*.
+
 The `supersedes` field is set when this feature absorbed work from a parked feature (e.g., Enterprise Agent `notes-write-and-delete` absorbed `notes-read-and-search` Steps 2–5 as prerequisites). When this field is present, the merge process also marks the superseded features in state.md's Parked features section as `superseded by <this-feature>` rather than removing them — the parked entries become history, not a TODO list.
+
+### The fix record (fix lane)
+
+A fix has one durable doc, the fix record. `/fix` creates it early as the summary. `/feature-merge` amends it at merge. Never author a second summary for a fix.
+
+```yaml
+---
+feature: <slug>
+lane: fix
+source: [SEC-014, "#157"]
+owned_files:
+  - src/foo/**
+related_adrs: []
+status: approved
+---
+```
+
+`/fix` writes these sections: `## Sources`, `## Threat model`, and `## Contract`. Give each contract item a `### Contract <n> — <short name>` heading.
+
+At merge, add these sections:
+
+- **What shipped.** State what changed and why, in two or three sentences.
+- **Tests that reproduce.** Write one entry per contract item. Name the observable the test asserts.
+- **Closed.** List each source row with its new Status. List each issue that the PR closes with `Closes #N`.
+- **Security review notes.** Record the non-critical findings, as in a feature summary.
+- **Review notes.** Add this section in PR flow only.
+
+Skip domain doc updates and *What changed mid-feature* unless the fix touched them.
+
+**Writes:** the fix record at the path `Summary:` names. `/fix` creates it with the front-matter and first three sections. The merge step adds the remaining sections. The caller stages it.
 
 ### The "what changed mid-feature" mechanic
 
@@ -211,6 +260,7 @@ Map the summary into `.claude/references/agent-report.md`. Those headings are th
 - Do not copy **Security review notes** into the PR body.
 - Do not add a fact the summary did not state.
 - After the headings, add links to the spec and the plan. Read the paths from `state.md`'s `Spec:` and `Plan:` fields. Add any related ADR paths.
+- For a fix, link the `Summary:` path and the sources instead. Skip the spec and plan links. Add one `Closes #<n>` line per issue in `Source:`. The fix record states those closures.
 
 The summary stays live during review. When an accepted finding changes shipped behavior, `/pr-review` proposes the **What shipped** amendment as part of its batch. The propose-before-writing discipline holds during the review window; it is not suspended for it.
 
@@ -335,6 +385,8 @@ You are a skill: you write durable docs, and you never stage or commit them. The
 | Pattern A amendments | `/checkpoint`'s commit proposal |
 | Pattern C's `state.md` park transition | `/checkpoint`'s commit proposal |
 | The summary, and any domain docs | `/feature-merge` → *Commit the closeout docs* |
+| The summary's `pr: "#<n>"` field, in PR flow | `/feature-merge` → *Land the records* (`/feature-merge: land records (PR #<n>)`) |
+| The fix record's creation at `/fix` | `/fix` → *Phase D — Commit and hand off* (`/fix: start <slug>`) |
 | Landing writes: project state doc updates, ledger PR citations, ADR Proposed → Accepted edits | PR flow: `/feature-merge` → *Land the records* (`/feature-merge: land records (PR #<n>)`). Local merge: *Commit the closeout docs* |
 | Summary amendments during review | `/pr-review` → Phase D stage 4 |
 

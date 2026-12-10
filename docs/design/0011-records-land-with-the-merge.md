@@ -177,7 +177,7 @@ Show the contract. **Wait for the user to confirm it.** That confirmation is the
 
 1. Propose a slug from the first source's title. Confirm it.
 2. Create the branch. Use the `CLAUDE.md` branch convention. The default is `fix/<slug>`.
-3. Write the **fix record** at `<summaries dir>/YYYY-MM-DD-<slug>.md`. Front-matter: `lane: fix`, `source: [<refs>]`, `owned_files: [<paths>]`, `related_adrs: []`, `status: approved`. Sections: *Sources* (with links), *Threat model*, *Contract* (one numbered item per criterion, with its reproduction). The merge-time sections come later. `owned_files` lists the files that the sources name and the files that the reproduction touches. The user confirms it with the contract.
+3. Write the **fix record** at `<summaries dir>/YYYY-MM-DD-<slug>.md`. Front-matter: `feature: <slug>` (the key matches the summary front-matter), `lane: fix`, `source: [<refs>]`, `owned_files: [<paths>]`, `related_adrs: []`, `status: approved`. Sections: *Sources* (with links), *Threat model*, *Contract* (one numbered item per criterion, with its reproduction). The merge-time sections come later. `owned_files` lists the files that the sources name and the files that the reproduction touches. The user confirms it with the contract.
 4. Write `.claude/state.md`: `Active feature: <slug>`, `Active branch`, `Lane: fix`, `Source: <refs>`, `Phase: building`, `Spec: —`, `Plan: —`, `Summary: <fix record path>`, `Next step: Contract 1 — <short name>`. When the `Lane:` or `Source:` line is missing, add it, and name the 0.15.0 migration.
 5. Commit the fix record and `state.md`. Subject: `/fix: start <slug>`. Declare both writes.
 
