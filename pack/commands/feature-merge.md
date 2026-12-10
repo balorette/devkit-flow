@@ -98,7 +98,7 @@ Read `.claude/state.md`. Verify:
 
 Read `Lane:` in `.claude/state.md`. A missing `Lane:` line reads as `feature`. For `Lane: fix`, replace preconditions 2 and 3 with these checks:
 
-- `Summary` names the fix record, and its front-matter says `status: approved`.
+- `Summary` names the fix record, and its front-matter says `status: approved` or `status: approved (amended ...)`. A `/checkpoint` amendment writes the second form.
 - `Source` names at least one ref. A `Source:` of `—` fails this check.
 
 If any precondition fails, **stop and report**. Common cases:
@@ -294,7 +294,7 @@ Propose, in one short message:
   - In the fix lane, push the branch that `Active branch` names. The default is `fix/<slug>`.
 - The `gh pr create` invocation, with `--title` from the spec's title and `--body-file` pointing at a temp file assembled per the `documenter` skill's *The summary as PR body* guidance. That guidance maps the summary into `.claude/references/agent-report.md`. Reviewers should arrive with the contract in front of them.
   - In the fix lane, take `--title` from the fix record's `#` title.
-  - In the fix lane, show each `Closes #<n>` line of the body in this proposal. The same guidance adds one line for each issue in `Source:`.
+  - In the fix lane, show each `Closes <ref>` line of the body in this proposal. The same guidance adds one line for each issue in `Source:`. It says how to write each ref.
 - Whether the PR is a draft. Default is not-draft; honor a `CLAUDE.md` convention if one states otherwise.
 - The PR body note from `.claude/references/landing-records.md` § *Stale records*. Add it at the end of the body file, with `<mainline>` and `<sha>` filled in. It warns the person who merges that the records go stale when `<mainline>` moves.
 - The landing writes from *Land the records* below. Show each write, with `#<n>` as a placeholder.

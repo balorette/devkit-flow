@@ -199,7 +199,7 @@ At merge, add these sections:
 
 - **What shipped.** State what changed and why, in two or three sentences.
 - **Tests that reproduce.** Write one entry per contract item. Name the observable the test asserts.
-- **Closed.** List each source row with its new Status. List each issue that the PR closes with `Closes #N`.
+- **Closed.** List each source row with its new Status. List each issue that the PR closes with its `Closes <ref>` line, as *The summary as PR body* writes it.
 - **Security review notes.** Record the non-critical findings, as in a feature summary.
 - **Review notes.** Add this section in PR flow only.
 
@@ -264,7 +264,10 @@ Map the summary into `.claude/references/agent-report.md`. Those headings are th
 - Do not copy **Security review notes** into the PR body.
 - Do not add a fact the summary did not state.
 - After the headings, add links to the spec and the plan. Read the paths from `state.md`'s `Spec:` and `Plan:` fields. Add any related ADR paths.
-- For a fix, link the `Summary:` path and the sources instead. Skip the spec and plan links. Add one `Closes #<n>` line per issue in `Source:`. The fix record states those closures.
+- For a fix, link the `Summary:` path and the sources instead. Skip the spec and plan links. Add one `Closes <ref>` line per issue in `Source:`. The fix record states those closures.
+  - Write `#<n>` and `owner/repo#<n>` as `Source:` holds them.
+  - Write an issue URL as `owner/repo#<n>`, from the URL's owner, repo, and number.
+  - Never shorten a ref from another repo to `#<n>`. GitHub then closes issue `<n>` in this repo.
 
 The summary stays live during review. When an accepted finding changes shipped behavior, `/pr-review` proposes the **What shipped** amendment as part of its batch. The propose-before-writing discipline holds during the review window; it is not suspended for it.
 
@@ -317,10 +320,11 @@ Specs and plans have `status:` front-matter that tracks lifecycle. Amendments mu
 
 The one-line amendment note goes in the relevant section's body (e.g., for a Prerequisites add-on, a `> **Amendment 2026-MM-DD:** ...` blockquote at the section head). For multiple amendments on the same doc, append; don't overwrite. The amendment history is part of the doc.
 
-For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new ADR whose Decision says "Supersedes ADR-NNNN" with reasoning. Two edits to an accepted ADR are allowed, and both change only the Status value.
+For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new ADR whose Decision says "Supersedes ADR-NNNN" with reasoning. Three Status edits are allowed. Each one changes only the Status value.
 
 - A superseded ADR's Status changes to `Superseded by ADR-MMMM`.
 - A proposed ADR's Status changes to `Accepted in #<n>` in PR flow, or `Accepted <YYYY-MM-DD>` in local-merge flow. `/feature-merge`'s landing step makes this edit.
+- While `Phase: in-review`, review can reverse an ADR that the landing step marked `Accepted in #<n>`. Then its Status changes back to `Proposed`. When the registry has its own rejected value, write that value instead. `/pr-review` stage 2 and a `/checkpoint` amendment propose this edit.
 
 ## Section-depth preservation
 
@@ -343,8 +347,8 @@ Some amendments are large enough that `/checkpoint` is the wrong tool:
 
 ## What you must not do
 
-- **Do not edit ADRs.** Supersede instead.
-- **Do not edit summaries that are more than a few days old.** History is history.
+- **Do not edit ADRs.** Supersede instead. The exception is the three Status edits that § *Status and lifecycle handling* allows.
+- **Do not edit summaries that are more than a few days old.** History is history. The exception is the PR citation that § *Summaries are immutable after a few days* allows.
 - **Do not silently rename a feature.** A rename touches the spec filename, the plan filename, the branch name, state.md's Active feature, and every reference. Propose the whole sweep; do not do it piecemeal.
 - **Do not interpret silence as confirmation.** If the user doesn't respond to your proposal, ask before applying. Stale proposals are common in long sessions.
 - **Do not apply an amendment that contradicts the cardinal discipline.** If you find yourself reasoning "this edit is so small / so obvious that I'll just apply it," that's exactly the failure mode the discipline is there to prevent.
@@ -393,5 +397,6 @@ You are a skill: you write durable docs, and you never stage or commit them. The
 | The fix record's creation at `/fix` | `/fix` → *Phase D — Commit and hand off* (`/fix: start <slug>`) |
 | Landing writes: project state doc updates, ledger PR citations, ADR Proposed → Accepted edits | PR flow: `/feature-merge` → *Land the records* (`/feature-merge: land records (PR #<n>)`). Local merge: *Commit the closeout docs* |
 | Summary amendments during review | `/pr-review` → Phase D stage 4 |
+| An ADR Status reversal during review | `/pr-review` → Phase D stage 4, or `/checkpoint`'s commit proposal |
 
 This table is why the declarations exist. A command reading them stages what you produced; a write you perform and do not declare is invisible to every one of them, survives the run uncommitted, and halts the next command on its own clean-tree precondition.

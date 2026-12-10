@@ -18,7 +18,7 @@ Before doing anything:
      - The plan's front-matter contains `status: approved`.
      - `Next step` names a step in the plan.
    - For `Lane: fix`, replace the three plan checks with these:
-     - `Summary` names the fix record, and its front-matter says `status: approved`.
+     - `Summary` names the fix record, and its front-matter says `status: approved` or `status: approved (amended ...)`. A `/checkpoint` amendment writes the second form.
      - `Next step` names a `Contract <n>` item in the fix record.
 
 ### How state.md gets set up

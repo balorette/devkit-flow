@@ -17,6 +17,7 @@ Write them on the branch before the merge. Then they arrive on mainline with the
 - **`<mainline>`** is the branch that the PR merges into.
 - **The change set** is what the PR changes. It has a base side and a head side. The sections below name only the sides.
   - On the branch, before the merge, run `git fetch origin <mainline>` first. The base side is `git merge-base origin/<mainline> HEAD`. The head side is `HEAD`. Read the change set from `git diff origin/<mainline>...HEAD`. Never use the local `<mainline>`. It can be older than `origin/<mainline>`. Then the change set holds other PRs' changes.
+  - When the repo has no `origin` remote, the flow is local-merge. Skip the fetch. Use the local `<mainline>` in place of `origin/<mainline>`. It is the only mainline.
   - After the merge, `git merge-base` no longer isolates the PR. Read the change set from `gh pr diff <n>`. A removed line is the base side. An added line is the head side.
 
 Run §§ *Summary citation*, *Ledger citations*, *ADR acceptance*, and *Project state doc* in that order. Each section writes only what is missing. A second run on an unchanged tip writes nothing.
