@@ -10,10 +10,10 @@ Versions are newest first. The first `##` version heading matches `VERSION`. Mar
 
 - Records land with the merge (#16, ADR-0011). `/feature-merge` commits the summary, ledger rows, and ADR changes on the feature branch after the PR opens. The PR then carries them into mainline.
 - PR-flow closeout verifies the merge and never commits to mainline. Every `in-review` pass checks whether mainline moved. The next `/feature-start` or `/fix` clears the state on its own branch.
-- New `/fix` command (#24). A small defect gets a fix lane with its own spec-free path, a `Source:` ref, and the same gates and PR flow.
+- New `/fix` command. A small defect gets a fix lane with its own spec-free path, a `Source:` ref, and the same gates and PR flow.
 - New `/record-merge` command. It records a merged PR, or backfills older ones, through a records PR.
 - The project state doc is a named artifact in `artifact-locations.md`. `state.md` gains `Lane:` and `Source:`. Its "cleared at" field docs name both flows. See `pack/MIGRATIONS.md`.
-- A merged PR flips an ADR from Proposed to `Accepted in #<n>` at landing. The findings ledger Status column starts with one of `open`, `partly closed`, `dormant`, `accepted`, `closed`.
+- A merged PR flips an ADR from Proposed to `Accepted in #<n>` at landing (#24). The findings ledger Status column starts with one of `open`, `partly closed`, `dormant`, `accepted`, `closed`.
 - The `doc-drift-detector` hook knows the fix lane. It stays silent when the edit is not on the active branch.
 - The STE pin moves to ASD-STE100 Issue 9 in `writing-style.md` and the `ste-writing` skill.
 

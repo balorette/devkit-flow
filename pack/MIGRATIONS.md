@@ -69,6 +69,8 @@ Four template hunks. Place each one in *your* copy and leave your own additions 
 
 - **Template hunk 4:** three "cleared at" statements. They said closeout clears the field. That is false in PR flow, where closeout writes nothing to mainline. Replace each **single sentence** and leave the rest of its entry alone.
 
+  Each anchor below is one sentence, but your copy wraps it across lines. Match the words, not the line breaks. Keep your own line breaks.
+
   In the `Summary` field doc, replace:
 
   ```
@@ -81,19 +83,17 @@ Four template hunks. Place each one in *your* copy and leave your own additions 
   In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
   ```
 
-  In the `PR` field doc, replace:
+  In the `PR` field doc, replace this sentence. Its semicolon becomes a period:
 
   ```
-  cleared at closeout once the PR has merged.
+  Set by /feature-merge when it opens the PR; cleared at closeout once the PR has merged.
   ```
 
   with:
 
   ```
-  In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
+  Set by /feature-merge when it opens the PR. In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
   ```
-
-  The `PR` sentence before it now ends with a period instead of a semicolon: "Set by /feature-merge when it opens the PR."
 
   In the paragraph about `Phase: in-review` under the Open questions section, replace:
 
@@ -124,9 +124,13 @@ These change:
 - **Commands:** `/feature-merge`, `/feature-start`, `/build`, `/checkpoint`, `/pr-review`, `/adopt`.
 - **Skills:** `engineer`, `documenter`, `ste-writing`.
 - **Agent:** `security-reviewer`.
-- **References:** `artifact-locations.md` and `writing-style.md`.
+- **References:** `artifact-locations.md`, `findings-triage.md`, and `writing-style.md`.
 - **Orientation:** `devkit-orientation.md`.
 - **Hook:** `doc-drift-detector.py` knows the fix lane and stays silent off the active branch.
+
+### A PR that is already open
+
+A PR that you opened under an earlier pack version has no landing commit. Before you merge it, run `/feature-merge` again on its branch. When that run re-runs the gates, the records land in it. A quiet run, with no gated content changed, lands nothing. When the PR merges without its records, run `/record-merge` on it after the merge.
 
 ## 0.14.1
 
