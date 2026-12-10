@@ -44,11 +44,13 @@ Three template hunks. Place each one in *your* copy and leave your own additions
   Add these lines:
 
   ```
-    Lane            feature, fix, or "—" when idle. A missing line reads as
+    Lane            feature, fix, or "—" when idle. Phase: in-review between
+                    merges also counts as idle. A missing line reads as
                     feature.
     Source          the issue and ledger refs the work answers. Required for a
-                    fix. Optional for a feature. "—" when idle. Cleared at
-                    closeout.
+                    fix. Optional for a feature. "—" when idle. Cleared when
+                    the feature closes out, or when the next `/feature-start`
+                    or `/fix` overwrites it.
   ```
 
 - **Template hunk 3:** one sentence in the first paragraph of that comment. Replace this **single sentence**:
