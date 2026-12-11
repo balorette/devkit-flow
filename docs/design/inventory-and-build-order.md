@@ -409,7 +409,7 @@ Decided in [ADR-0011](0011-records-land-with-the-merge.md), planned in [`docs/pl
 
 **Not shipped.** The tracker work (ADR-0011 § 7) is 0.16.0.
 
-**Unrun.** The predictions P1 to P9 are recorded and unrun. P2 (no pack commit on mainline in PR flow) blocks the slice. The brownfield target is the dogfood.
+**Unrun.** The predictions P1 to P11 are recorded and unrun. P2 (no pack commit on mainline in PR flow) blocks the slice. The brownfield target is the dogfood.
 
 ---
 

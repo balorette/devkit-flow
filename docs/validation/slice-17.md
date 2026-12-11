@@ -141,6 +141,8 @@ These gaps are known at 0.15.0 and are not fixed in it. None has a prediction.
 - **The draft-only path never lands the records.** With no `gh`, `/feature-merge` prepares the branch, the summary, and a PR body, and the user opens the PR by hand. The landing step runs only after `gh pr create` returns `#<n>`, so on this path it never runs, and nothing tells the user.
 - **A local-merge fix with an issue source closes nothing.** Local-merge flow writes no PR body, so no `Closes` line exists. The fix record's *Closed* section can still list the issue, which claims a closure that did not happen.
 - **A second partial closure gets no citation.** § *Ledger citations* counts a row only when its first word changes. A row that stays `partly closed` while more of it closes gets no `(#<n>)`.
+- **A reversed ADR is proposed for acceptance again.** Review can reverse an ADR that landing marked `Accepted in #<n>`. `documenter` then sets it back to `Proposed`. The next landing pass and `/record-merge` both propose `Accepted in #<n>` for it again, and the user must decline each time. Nothing is written without confirmation. The planned fix has three parts. A reversal writes a value that is not `Proposed`, for example `Rejected in review (#<n>)`. § *ADR acceptance* proposes only for an ADR that reads `Proposed`. § *Verify* counts an introduced ADR with any other Status as nothing to do. That fix also closes the § *Verify* note under *Deferred review notes*.
+- **`Closes` works only on the default branch.** GitHub closes the issue in a `Closes` line only when the PR targets the default branch. A fix PR to another branch closes nothing.
 - **The fix lane has no merge-time scope check.** Gate 2 is skipped, so nothing at merge compares the diff with the fix record's `owned_files`. Only the warn-only drift hook guards scope.
 
 ## Deferred review notes
@@ -151,7 +153,7 @@ The final whole-branch review found these. Each one can wait past 0.15.0. They a
 - The `state.md.template` header still opens with an unconditional "cleared at `/feature-merge`", and names only `in-review`. The fix needs a seeded hunk, so it waits for the next release.
 - The field-doc guard is one-directional, and it needs two spaces after a field name.
 - Project-state-doc scan: recursion from the repo root is ambiguous, and two candidates have no tie rule.
-- `documenter` wording: "Write the landing date as the date"; "Two edits"; fix-record merge sections written as bold bullets; the feature "Sections" list is not marked feature-only; stray blank lines.
+- `documenter` wording: "Write the landing date as the date"; fix-record merge sections written as bold bullets; the feature "Sections" list is not marked feature-only; stray blank lines.
 - `landing-records.md`: § *Verify* flags an introduced ADR that is no longer Proposed; the state-doc check uses `#<n>` as a proxy; the `#<n>` source on a rerun; the refresh-trigger wording; `gh pr diff` size limits; Strict-mode slips.
 - `/feature-merge`: `:116` says it is the "only producer of a summary"; `:425` "picks up from Gate 1" for closeout halts; the `:350` example contradicts `landing-records.md`; the case-3 previous-PR choice; pull-failure advice when the branch is gone; force-delete in P2b.
 - `/fix`: the fix-record-exists check runs after branch creation; a ledger source has no title for the slug or the PR title; the fix-record shape is restated; a stop at the lane's limit loses a § *Confirm* answer; a paste with no state.
@@ -159,3 +161,13 @@ The final whole-branch review found these. Each one can wait past 0.15.0. They a
 - `/checkpoint`: a fix-lane park neither clears nor records `Summary:`.
 - `/record-merge`: a slug from a custom-convention branch can miss the backfill rules; deferred `CLAUDE.md` records are not shown in the proposal; no guard against an open records PR; a declined delta is proposed again; an introduced ADR that is no longer Proposed.
 - `CLAUDE.md`: the test-entry separator; `documenter` never names the `**PR:**` link line; a long README sentence; a misplaced inventory paragraph.
+
+The scoped re-review of the final fix wave found these. Each one can wait past 0.15.0.
+
+- `/pr-review` `:130`: the halt line does not include the `Active feature` condition.
+- `/build` `:28`: the hand-authored setup does not name `Active branch`.
+- `/pr-review` `:63`: an instruction is inside the `**Writes:**` line.
+- `/fix` `:136` restates the § 6a reset, which `/feature-start` § *Phase G* already owns.
+- `/pr-review` `:92` and `:115`: the sentences are too long for Strict mode.
+- `/feature-merge` `:397`: the local-merge closeout clear does not list `## Completed steps` or `## Open questions`. This existed before 0.15.0.
+- The no-origin fallback covers a repo with no `origin`. It does not cover a local merge in a repo that has an `origin`.
