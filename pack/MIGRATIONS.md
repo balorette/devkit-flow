@@ -22,6 +22,116 @@ Naming the hunk closes the other half. `tests/test_migrations_snapshot.py` guara
 
 ---
 
+## 0.15.0
+
+### `.claude/state.md`
+
+Four template hunks. Place each one in *your* copy and leave your own additions alone.
+
+- **Template hunk 1:** two new field lines in the header, directly after `**Phase:**`. Nothing is replaced.
+
+  Add these two lines:
+
+  ```
+  **Lane:** —
+  **Source:** —
+  ```
+
+  When your `state.md` already holds an active feature, set `Lane:` to `feature` and leave `Source:` as `—`. A missing `Lane:` line reads as `feature`, so an install that skips this entry keeps working.
+
+- **Template hunk 2:** two new field docs in the trailing HTML comment's field-meanings block, directly after the `Phase` doc. Nothing is replaced.
+
+  Add these lines:
+
+  ```
+    Lane            feature, fix, or "—" when idle. Phase: in-review between
+                    merges also counts as idle. A missing line reads as
+                    feature.
+    Source          the issue and ledger refs the work answers. Required for a
+                    fix. Optional for a feature. "—" when idle. In PR flow
+                    the next `/feature-start` or `/fix` clears it. In
+                    local-merge flow `/feature-merge` clears it.
+  ```
+
+- **Template hunk 3:** one sentence in the first paragraph of that comment. Replace this **single sentence**:
+
+  ```
+  It changes constantly during feature work and is cleared at `/feature-merge`.
+  ```
+
+  with:
+
+  ```
+  It changes constantly during feature work and is cleared at `/feature-merge`. In PR flow, between merges, mainline's copy names the last merged feature with `Phase: in-review`. That means idle until the next `/feature-start` or `/fix` overwrites it.
+  ```
+
+  Keep your own line breaks. Leave the rest of the paragraph alone.
+
+- **Template hunk 4:** three "cleared at" statements. They said closeout clears the field. That is false in PR flow, where closeout writes nothing to mainline. Replace each **single sentence** and leave the rest of its entry alone.
+
+  Each anchor below is one sentence, but your copy wraps it across lines. Match the words, not the line breaks. Keep your own line breaks.
+
+  In the `Summary` field doc, replace:
+
+  ```
+  Cleared at closeout with the rest.
+  ```
+
+  with:
+
+  ```
+  In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
+  ```
+
+  In the `PR` field doc, replace this sentence. Its semicolon becomes a period:
+
+  ```
+  Set by /feature-merge when it opens the PR; cleared at closeout once the PR has merged.
+  ```
+
+  with:
+
+  ```
+  Set by /feature-merge when it opens the PR. In PR flow the next `/feature-start` or `/fix` clears it. In local-merge flow `/feature-merge` clears it.
+  ```
+
+  In the paragraph about `Phase: in-review` under the Open questions section, replace:
+
+  ```
+  It is cleared at /feature-merge, so anything deferred PAST this feature must go to the findings ledger instead
+  ```
+
+  with:
+
+  ```
+  In PR flow the next /feature-start or /fix clears it. In local-merge flow /feature-merge clears it. Either way, anything deferred PAST this feature must go to the findings ledger instead
+  ```
+
+### `CLAUDE.md`
+
+`CLAUDE.md` did not change.
+
+### Pack-tracked files
+
+These arrive when you re-run `install.sh`. Nothing to edit by hand. This release adds:
+
+- **`pack/commands/fix.md`** (new). `/fix` opens a fix lane for a small defect.
+- **`pack/commands/record-merge.md`** (new). `/record-merge` records or backfills merged PRs through a records PR.
+- **`pack/references/landing-records.md`** (new). The landing step, the moved-mainline check, and ADR acceptance.
+
+These change:
+
+- **Commands:** `/feature-merge`, `/feature-start`, `/build`, `/checkpoint`, `/pr-review`, `/adopt`.
+- **Skills:** `engineer`, `documenter`, `ste-writing`.
+- **Agent:** `security-reviewer`.
+- **References:** `artifact-locations.md`, `findings-triage.md`, and `writing-style.md`.
+- **Orientation:** `devkit-orientation.md`.
+- **Hook:** `doc-drift-detector.py` knows the fix lane and stays silent off the active branch.
+
+### A PR that is already open
+
+A PR that you opened under an earlier pack version has no landing commit. Before you merge it, run `/feature-merge` again on its branch. When that run re-runs the gates, the records land in it. A quiet run, with no gated content changed, lands nothing. When the PR merges without its records, run `/record-merge` on it after the merge.
+
 ## 0.14.1
 
 **No seeded-file changes.** `state.md.template` and `CLAUDE.md.template` match 0.14.0 byte for byte. The check is a diff against `pack/templates/history/0.14.0/`. Existing installs need no hand edit for this release.

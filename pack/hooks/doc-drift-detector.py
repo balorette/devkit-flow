@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """doc-drift-detector — devkit pack PostToolUse hook.
 
-Reads `.claude/state.md` to find the active feature's spec; reads the
-spec's front-matter `owned_files` globs; checks the file path that the
+Reads `.claude/state.md` to find the active scope document: the `Spec:` file
+normally, or the fix record (the `Summary:` file) when `**Lane:** fix`. Reads
+that document's front-matter `owned_files` globs; checks the file path that the
 preceding Edit/Write tool call touched. If the path matches no glob, prints
 a warning to stderr (which the Claude Code harness surfaces back to the
 model). Never blocks; always exits 0.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -111,7 +113,15 @@ def main() -> int:
     if not active_feature or active_feature.lower() == "none":
         return 0  # nothing active; no scope to check against
 
-    spec_field = _extract_state_field(state_text, "Spec")
+    # Silent when the checkout is on a different branch than the active feature's.
+    active_branch = _extract_state_field(state_text, "Active branch")
+    current_branch = _current_branch(project_root)
+    if current_branch and active_branch and current_branch != active_branch:
+        return 0
+
+    scope_field = _scope_doc_field(state_text)
+    is_fix = scope_field == "Summary"
+    spec_field = _extract_state_field(state_text, scope_field)
     if not spec_field or spec_field == "—":
         return 0
 
@@ -138,15 +148,45 @@ def main() -> int:
 
     # Out of scope — surface a warning. Stderr is what the harness shows
     # to the model as additional context after the tool runs.
-    print(
-        f"devkit drift-detector: edit touched `{rel_path_str}`, which isn't "
-        f"covered by any glob in `{spec_rel}`'s `owned_files` front-matter "
-        f"(active feature: {active_feature}). Either expand the spec's scope "
-        f"via `/checkpoint <description>` or move this change to a different "
-        f"feature. (The hook does not block; this is informational.)",
-        file=sys.stderr,
-    )
+    if is_fix:
+        msg = (
+            f"devkit drift-detector: edit touched `{rel_path_str}`, which isn't "
+            f"covered by any glob in the fix record `{spec_rel}`'s `owned_files` "
+            f"front-matter (active fix: {active_feature}). Either expand the fix "
+            f"record's scope via `/checkpoint <description>`, or move this change "
+            f"to `/feature-start`. (The hook does not block; this is informational.)"
+        )
+    else:
+        msg = (
+            f"devkit drift-detector: edit touched `{rel_path_str}`, which isn't "
+            f"covered by any glob in `{spec_rel}`'s `owned_files` front-matter "
+            f"(active feature: {active_feature}). Either expand the spec's scope "
+            f"via `/checkpoint <description>` or move this change to a different "
+            f"feature. (The hook does not block; this is informational.)"
+        )
+    print(msg, file=sys.stderr)
     return 0
+
+
+def _scope_doc_field(state_text: str) -> str:
+    """Which state.md field names the scope document: Summary in the fix lane, else Spec."""
+    if _extract_state_field(state_text, "Lane").lower() == "fix":
+        return "Summary"
+    return "Spec"
+
+
+def _current_branch(project_root: Path) -> str:
+    """Current git branch, or "" when unknown (detached, not a repo, git missing)."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(project_root), "symbolic-ref", "--short", "-q", "HEAD"],
+            capture_output=True, text=True, timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    return proc.stdout.strip()
 
 
 def _extract_edited_path(tool_input: dict) -> str:

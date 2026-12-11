@@ -6,6 +6,18 @@ Versions are newest first. The first `##` version heading matches `VERSION`. Mar
 
 `v0.14.0` is the first tag. Older versions are not tagged.
 
+## 0.15.0 (Unreleased)
+
+- Records land with the merge (#16, ADR-0011). `/feature-merge` commits the summary, ledger rows, and ADR changes on the feature branch after the PR opens. The PR then carries them into mainline.
+- PR-flow closeout verifies the merge and never commits to mainline. Every `in-review` pass checks whether mainline moved. The next `/feature-start` or `/fix` clears the state on its own branch.
+- New `/fix` command. A small defect gets a fix lane with its own spec-free path, a `Source:` ref, Gate 1 and Gate 3, and the same PR flow.
+- New `/record-merge` command. It records a merged PR, or backfills older ones, through a records PR.
+- The project state doc is a named artifact in `artifact-locations.md`. `state.md` gains `Lane:` and `Source:`. Its "cleared at" field docs name both flows. See `pack/MIGRATIONS.md`.
+- A merged PR flips an ADR from Proposed to `Accepted in #<n>` at landing (#24). The findings ledger Status column starts with one of `open`, `partly closed`, `dormant`, `accepted`, `closed`.
+- The `doc-drift-detector` hook knows the fix lane. It stays silent when the edit is not on the active branch.
+- `/build`, `/checkpoint`, and `/pr-review` stop when the current branch does not match `Active branch`.
+- The STE pin moves to ASD-STE100 Issue 9 in `writing-style.md` and the `ste-writing` skill.
+
 ## 0.14.1 (Unreleased)
 
 - #27 (closes #21). `install.sh` names a bad target, warns on a non-git target, and adds `--yes` for a closed stdin.

@@ -25,24 +25,26 @@
 | `grill-me` | Auto-invoked by `/feature-start` (brainstorm) and `/plan` when user-facing decisions surface; on request ("grill me", "stress-test this") | The plan or design under discussion; the codebase, when a question can be answered by exploring instead of asking | Nothing — it interviews; the caller writes | No isolated context needed, so a skill rather than a subagent. Walks parents before children and reflects each answer back; silent inference is the failure mode it exists to prevent |
 | `ste-writing` | Load when writing or editing agent instructions, plans, specs, PR bodies, or agent reports. Not for chat replies or operator UI copy | `.claude/references/writing-style.md`, `.claude/references/agent-report.md`, and the project glossary when one exists | Nothing — it constrains prose; the caller writes the file | Two modes (Strict and STE-flavored) at about the 80% level of ASD-STE100. No linter. A project glossary overrides generic synonym collapse |
 
-### Slash commands (8)
+### Slash commands (10)
 
 | Name | Purpose | Preconditions | Postconditions |
 |---|---|---|---|
-| `/feature-start <name>` | Begin a feature: brainstorm → domains → spec → branch | No active feature in state.md; clean working tree | Branch created, spec drafted (status: draft), state.md updated; ADR if architect was invoked |
+| `/feature-start <name>` | Begin a feature: brainstorm → domains → spec → branch | No active feature in state.md, or a state that names a lane whose PR has merged (PR flow; the run clears it on the new branch); clean working tree | Branch created, spec drafted (status: draft), state.md updated; ADR if architect was invoked |
 | `/plan` | Convert approved spec into implementation plan | Active feature; spec status = approved | Plan drafted (status: draft), state.md updated |
-| `/build` | Execute the approved plan under TDD | Active feature; plan status = approved | One or more plan steps completed; source/tests committed; state.md updated per step |
-| `/checkpoint` | Mid-feature doc-sync and spec/plan amendment | Active feature in any phase | Documenter has reconciled docs against repo state; user-requested amendments applied; state.md updated |
-| `/feature-merge` | Close out the feature: tests + docs + security → merge or open a PR → archive. Re-runnable | Active feature; plan complete; tests green. For closeout: `Phase: in-review` with a merged PR | Local flow: summary generated, domain docs updated, branch merged, state.md cleared. PR flow: summary generated, branch pushed, PR opened, `Phase: in-review` and `PR:` set, state.md **not** cleared until a later closeout run |
-| `/pr-review [all]` | Intake, triage, and respond to PR review feedback | `Phase: in-review` with `PR:` set (or a PR discoverable for the branch); `gh` authenticated, else paste-in fallback | Accepted in-scope findings fixed with `review:` commits; out-of-scope findings routed to `/checkpoint` or followups; replies posted after user confirmation; summary *Review notes* amended; state.md Open questions updated |
+| `/build` | Execute the approved plan under TDD | Active feature; current branch is `Active branch`; plan status = approved | One or more plan steps completed; source/tests committed; state.md updated per step |
+| `/checkpoint` | Mid-feature doc-sync and spec/plan amendment | Active feature in any phase; current branch is `Active branch` | Documenter has reconciled docs against repo state; user-requested amendments applied; state.md updated |
+| `/feature-merge` | Close out the feature: tests + docs + security → merge or open a PR → archive. Re-runnable | Active feature; plan complete; tests green. For closeout: `Phase: in-review` with a merged PR | Local flow: summary generated, domain docs updated, branch merged, state.md cleared. PR flow: summary generated, branch pushed, PR opened, records landed on the branch, `Phase: in-review` and `PR:` set. Closeout after the merge verifies the records and commits nothing to mainline. state.md is **not** cleared by `/feature-merge`: the next `/feature-start` or `/fix` clears it on its own branch |
+| `/pr-review [all]` | Intake, triage, and respond to PR review feedback | `Phase: in-review` with `PR:` set (or a PR discoverable for the branch); current branch is `Active branch`; `gh` authenticated, else paste-in fallback | Accepted in-scope findings fixed with `review:` commits; out-of-scope findings routed to `/checkpoint` or followups; replies posted after user confirmation; summary *Review notes* amended; state.md Open questions updated |
 | `/adopt [<area>]` | Bootstrap baseline memory for an existing codebase. Survey conventions, confirm the domain map, and write terse domain docs. Write an ADR only when the user flags the decision. Not gated on an active feature | Pack is installed. `CLAUDE.md` exists. The tree is a git repo | Confirmed docs are written. `state.md` stays idle |
 | `/claude-md-merge` | Reconcile an existing `CLAUDE.md` with the canonical structure. Idempotent. Not gated on an active feature | `CLAUDE.md` and `.claude/devkit-orientation.md` exist | Confirmed section merges are applied |
+| `/fix <ref> [<ref> ...]` | Fix lane: turn an issue or findings-ledger row into a confirmed contract and a fix branch. Then `/build`, then `/feature-merge`. Stops and offers `/feature-start` when the fix needs behaviour that no source states | No active feature in state.md, or a state that names a lane whose PR has merged (PR flow; the run clears it on the new branch); clean working tree | Fix branch and fix record created, `Lane: fix` set in state.md, commit `/fix: start <slug>` |
+| `/record-merge <PR> [<PR> ...]` | Record or backfill merged PRs through a records PR. Housekeeping. Never reads or writes `.claude/state.md`. Not gated on an active feature | Pack is installed. `gh` authenticated. The PRs are merged | Confirmed records written on a records branch, commit `/record-merge: #<n>[, #<m>]`, one records PR opened |
 
 ### Hook (1)
 
 | Name | Type | Fires on | Behavior |
 |---|---|---|---|
-| `doc-drift-detector` | `PostToolUse` | Edit / Write on files under `src/` (configurable) | Reads active feature from `.claude/state.md`. Checks edited file path against active spec's `owned_files` front-matter. If file is not in scope, surfaces a warning: "Edit touched `<path>`, which isn't listed in `<active-spec>.owned_files`. Either expand the spec's scope (`/checkpoint`) or move this change to a different feature." Does not block. Does not auto-edit |
+| `doc-drift-detector` | `PostToolUse` | Edit / Write on files under `src/` (configurable) | Reads active feature from `.claude/state.md`. Checks edited file path against active spec's `owned_files` front-matter. In the fix lane (`Lane: fix`), reads `owned_files` from the fix record at `Summary:` instead. Silent when the current branch is not `Active branch`, as on mainline between PR-flow merges. If file is not in scope, surfaces a warning: "Edit touched `<path>`, which isn't listed in `<active-spec>.owned_files`. Either expand the spec's scope (`/checkpoint`) or move this change to a different feature." Does not block. Does not auto-edit |
 
 ### Memory layout (recap from ADR-0001)
 
@@ -53,7 +55,7 @@
 | `docs/adr/NNNN-<name>.md` | Architecture decision records | Created when architect subagent is invoked and produces a decision; immutable once accepted |
 | `docs/domains/<domain>.md` | Living domain model | Updated by documenter at `/feature-merge` when feature changes the domain |
 | `docs/summaries/<feature>.md` | Feature retrospective + change story | Created at `/feature-merge`; immutable after |
-| `.claude/state.md` | Working state pointer | Continuously updated; cleared at `/feature-merge` |
+| `.claude/state.md` | Working state pointer | Continuously updated; cleared by the next `/feature-start` or `/fix` in PR flow; by `/feature-merge` in local-merge flow |
 | `CLAUDE.md` | Index pointing at state.md, domains/, active spec | Stable; updated rarely (when memory layout itself changes) |
 
 When stdin is not a terminal, `install.sh --yes` accepts the installer prompts. A missing or non-directory target is an error. A target that is not a git work tree gets a warning, and the install continues. `docs/upgrade-0.13-to-0.14.md` is the 0.13-to-0.14 upgrade guide. The README links to that page.
@@ -388,6 +390,26 @@ Six gaps from the **first execution of the review-and-closeout half of the flow*
 **What this round also settled.** Two standing predictions passed — **T18a** (a rerun against an unchanged PR ran no gates; unreachable since `Gated baseline` was introduced, and ADR-0008's highest-value dogfood target) and **T14a** (closeout on a head-deleting forge). Five behaviours are recorded as working, so the round is not only a defect list.
 
 **Ordering.** Slice 15 is findings-driven, like slice 14, and its G1 is the most severe defect the pack has produced to date: a shipped mitigation that did not mitigate. It did not displace slice 14's three then-unbuilt defects — one of them (#6) lives on the closeout path this run traversed and was hidden by the branch happening to be checked out — so slice 15 built all three alongside its own six, and 0.13.0 carries them.
+
+---
+
+### Slice 17 — Records land with the merge (shipped 0.15.0, unvalidated)
+
+Decided in [ADR-0011](0011-records-land-with-the-merge.md), planned in [`docs/plans/slice-17-records-land-with-the-merge.md`](../plans/slice-17-records-land-with-the-merge.md), predictions in [`docs/validation/slice-17.md`](../validation/slice-17.md). Issues #16 and #24.
+
+**What shipped in 0.15.0:**
+
+- **Landing.** `/feature-merge` gains `### Land the records`. After the PR opens, it writes the PR citations, ADR status, and the project state doc on the feature branch (commit `/feature-merge: land records (PR #<n>)`). The records reach mainline inside the merge. `pack/references/landing-records.md` holds the one copy of the procedure.
+- **PR-only closeout.** In PR flow, closeout verifies the records and makes no commit on mainline. The next `/feature-start` or `/fix` clears `.claude/state.md` in its own first commit. Local-merge flow keeps its direct commits.
+- **`/fix`.** The fix lane takes an issue or findings-ledger row to a contract, a fix branch, and a fix record. `/build` and `/feature-merge` run unchanged. Commit `/fix: start <slug>`.
+- **`/record-merge`.** Records or backfills merged PRs through a records PR. It never touches `.claude/state.md`. Commit `/record-merge: #<n>[, #<m>]`.
+- **The drift hook** reads `owned_files` from the fix record when `Lane: fix`. It stays silent when the current branch is not `Active branch`.
+- **The state template** gains the `Lane:` and `Source:` fields. `tests/test_state_template_fields.py` is the ninth suite. It checks that each `**Field:**` line in `state.md.template` has a field doc.
+- **The STE pin.** `writing-style.md` and the `ste-writing` skill name ASD-STE100 Issue 9.
+
+**Not shipped.** The tracker work (ADR-0011 § 7) is 0.16.0.
+
+**Unrun.** The predictions P1 to P11 are recorded and unrun. P2 (no pack commit on mainline in PR flow) blocks the slice. The brownfield target is the dogfood.
 
 ---
 

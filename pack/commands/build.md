@@ -11,9 +11,15 @@ Before doing anything:
 1. Read `.claude/state.md`.
 2. Verify all of the following — if any is false, **stop and report what is missing** (do not work around it):
    - `Active feature` is not `none`.
-   - `Plan` points to an existing file.
-   - The plan's front-matter contains `status: approved`.
-   - `Next step` names a step in the plan.
+   - The current branch matches `Active branch`. When the current branch is mainline, `state.md` names a lane that is not active on this branch. In PR flow, that is the last merged lane, which `/feature-start` § *Preconditions* reads as idle. Point the user at `/feature-start` or `/fix`.
+   - Read `Lane:`. A missing `Lane:` line reads as `feature`.
+   - For `Lane: feature`:
+     - `Plan` points to an existing file.
+     - The plan's front-matter contains `status: approved`.
+     - `Next step` names a step in the plan.
+   - For `Lane: fix`, replace the three plan checks with these:
+     - `Summary` names the fix record, and its front-matter says `status: approved` or `status: approved (amended ...)`. A `/checkpoint` amendment writes the second form.
+     - `Next step` names a `Contract <n>` item in the fix record.
 
 ### How state.md gets set up
 
@@ -38,6 +44,8 @@ Fixed shape, end-of-step:
 - `.claude/state.md` records the completed step and advances `Next step` (engineer Verify substep 4).
 - A commit is proposed for the step's files; on confirmation it lands, on decline it surfaces for the user to handle (engineer *Commit the step and hand off*, substep 5). Never `git add -A` — stage only the step's files.
 - Control returns to the user. The next `/build` invocation picks up the new `Next step`.
+
+In the fix lane, the fix record's contract items take the place of plan steps. Each `/build` runs one item. After the last item, Verify sets `Next step: — (ready for /feature-merge)`.
 
 If the plan is finished, leave `Phase: building` until `/feature-merge` clears it. Do not flip Phase to `idle` from `/build` — the merge gate hasn't run yet.
 
