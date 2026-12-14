@@ -61,7 +61,7 @@ Per the documenter skill's "Propose before writing. Always." discipline:
 
 - For amendment-mode and spec-gap (Pattern B, often invoked here via plan-time work): identify affected docs per the documenter skill's "What lives where" table. Produce a proposal that names each affected file and the specific edits (line-level diff for small, section-level summary for large). Include any required `status` lifecycle updates per the "Status and lifecycle handling" rules.
 
-  While `Phase: in-review`, an ADR that the landing step marked `Accepted in #<n>` is not yet accepted on mainline. When the amendment reverses its decision, propose its Status change per the same section. Do not supersede it.
+  While `Phase: in-review`, an ADR that this branch introduced is not yet accepted on mainline, even when the landing step marked it `Accepted in #<n>`. When the amendment reverses its decision, propose its Status change per the same section. Do not supersede it.
 
 - For park-mode: produce the state.md edit (Active feature → none; Phase → idle; Spec/Plan/Next step → —; append Parked features entry with branch name, last completed step, optional reason). In the fix lane, also clear `Lane` and `Source` to `—`. Record both values in the Parked features entry so resume restores them. Show the edit.
 
