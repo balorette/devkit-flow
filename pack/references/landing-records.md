@@ -54,16 +54,17 @@ Skip this section in local-merge flow. When the project keeps no findings ledger
 1. Trim the cell. Then strip leading `*`, `_`, and `` ` `` characters.
 2. Read the first word. A word is a run of letters. Ignore case. Read `partly closed` as one status. Never count a match after the first word.
 3. Match each row across the two sides of the change set by its ID, the first cell.
-4. Count a row when its first word on the head side is `closed` or `partly`, and one of these is true:
+4. Count a row when both of these are true:
+   - On the head side, its first word is `closed` or `partly`.
    - On the base side, its first word was something else, or the row was absent.
-   - On both sides, its first word is `partly`, and the Status cell changed. The branch closed another part of the row.
+5. **A row that stays `partly closed`.** When its first word is `partly` on both sides, and the trimmed Status cell changed, the branch may have closed another part of the row. The change can also be a note only, such as a Gate 3 regrade. Show both sides of the row. Ask the user whether this PR closed another part. The default answer is no. When the user says yes, the row counts. Do not ask about a row in the fix record's `## Closed` section. The user confirmed that closure at closeout, so it counts.
 
 Examples:
 
 - `**partly closed (#150)**: parser half closed; CLI half open` reads as `partly closed`.
 - `open, closed in part by the parser fix` reads as `open`. The later "closed" does not count.
 - A new row that starts `open` does not count. It gets no citation in Status.
-- `partly closed (#150): parser half closed; CLI half open` on the base side and `partly closed (#150): parser and CLI closed; config open` on the head side counts. Show both sides of such a row in the proposal, so that the user sees what closed.
+- `partly closed (#150): parser half closed; CLI half open` on the base side and `partly closed (#150): parser and CLI closed; config open` on the head side is a step-5 question.
 
 **The write.** Append ` (#<n>)` after the status words.
 
@@ -110,10 +111,10 @@ The caller names `#<n>`, `<ref>`, and the summary path.
 1. Read the change set from `gh pr diff <ref>`. When `gh` fails, report the error and ask. Never read a failure as "all present".
 2. Read each record on `<mainline>`:
    - **Summary citation.** The summary holds `pr: "#<n>"` and the link line.
-   - **Ledger citations.** Each row that § *Ledger citations* counts in the change set cites `#<n>`.
-   - **ADR acceptance.** Each ADR that the change set introduced reads `Accepted in #<n>`. An introduced ADR that still reads Proposed is missing. An introduced ADR with another status, such as `Rejected in #<n>`, is none expected. Do not check named ADRs. Their default answer is no.
+   - **Ledger citations.** Each row that § *Ledger citations* step 4 counts in the change set cites `#<n>`. Do not check a row that stays `partly closed`. Its default answer is no.
+   - **ADR acceptance.** Each ADR that the change set introduced reads `Accepted in #<n>`. An introduced ADR that still reads Proposed is missing. An introduced ADR with a rejected value, such as `Rejected in #<n>`, is none expected. Any other status is unexpected, such as `Accepted in` another PR or a placeholder. Report it with its status, and do not count it as present. Do not check named ADRs. Their default answer is no.
    - **Project state doc.** The doc names `#<n>`. When the record says `none`, report "no project state doc recorded".
-3. Report each record as present, missing, or none expected. Report none expected when no row counts, when no introduced ADR needs acceptance, or when no state doc is recorded.
+3. Report each record as present, missing, none expected, or unexpected. Report none expected when no row counts, when no introduced ADR needs acceptance, or when no state doc is recorded.
 4. When a record is missing, do not write it on `<mainline>`. The caller reports it and proposes `/record-merge` for the PR. Name the PR by its URL or as `owner/repo#<n>`, so that `/record-merge` reads the right repo.
 
 ## Stale records

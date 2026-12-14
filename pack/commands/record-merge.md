@@ -80,7 +80,8 @@ Read every PR before you propose a write.
 8. **Verify.** For each PR, run `.claude/references/landing-records.md` § *Verify*. Pass `#<n>`, `<ref>`, and the summary that step 7 found.
    - *Preconditions* checks 1 and 3 already did the switch and the pull that § *Verify* names. Use the change set from step 4. Do not read it again.
    - A record-mode PR has no summary yet, so § *Verify* reports its summary citation missing.
-   - When § *Verify* reports no record missing, skip the PR. Report it as recorded.
+   - When § *Verify* reports a record unexpected, show it to the user with its status. Propose no write for it. Do not report the PR as recorded.
+   - When § *Verify* reports no record missing and none unexpected, skip the PR. Report it as recorded.
    - Otherwise, keep the list of missing records. Phase B proposes exactly those. § *Verify* step 4 does not apply here.
 
 When step 8 skips every PR, stop. Report that every record is present.

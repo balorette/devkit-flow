@@ -8,9 +8,9 @@ Versions are newest first. The first `##` version heading matches `VERSION`. Mar
 
 ## 0.15.0 (Unreleased)
 
-- Records land with the merge (#16, ADR-0011). `/feature-merge` commits the summary, ledger rows, and ADR changes on the feature branch after the PR opens. The PR then carries them into mainline. Each `gh pr` call takes the PR's repo. A ledger row that stays `partly closed` while more of it closes gets the citation too.
+- Records land with the merge (#16, ADR-0011). `/feature-merge` commits the summary, ledger rows, and ADR changes on the feature branch after the PR opens. The PR then carries them into mainline. Each `gh pr` call takes the PR's repo. When a ledger row stays `partly closed` and its Status changed, landing asks whether the PR closed another part.
 - PR-flow closeout verifies the merge and never commits to mainline. Every `in-review` pass checks whether mainline moved. The next `/feature-start` or `/fix` clears the state on its own branch.
-- New `/fix` command. A small defect gets a fix lane with its own spec-free path, a `Source:` ref, Gate 1, a contract check at Gate 2, Gate 3, and the same PR flow. `/feature-merge` stops while a contract item is not built.
+- New `/fix` command. A small defect gets a fix lane with its own spec-free path, a `Source:` ref, Gate 1, a contract check at Gate 2, Gate 3, and the same PR flow. `/feature-merge` stops while `Next step` names a contract item.
 - New `/record-merge` command. It records a merged PR, or backfills older ones, through a records PR.
 - The project state doc is a named artifact in `artifact-locations.md`. `state.md` gains `Lane:` and `Source:`. Its "cleared at" field docs name both flows. See `pack/MIGRATIONS.md`.
 - A merged PR flips an ADR from Proposed to `Accepted in #<n>` at landing (#24). The findings ledger Status column starts with one of `open`, `partly closed`, `dormant`, `accepted`, `closed`. An ADR that review reverses reads `Rejected in #<n>`, so landing does not propose it again.

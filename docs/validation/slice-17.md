@@ -113,7 +113,7 @@ The `state.md`-only transition commit follows. It sets `Gated baseline` to the l
 - a row `**partly closed**: …` that changed on the branch gets `(#N)`
 - a new `open` row does not
 - a row whose cell contains "closed" after its first word is not counted
-- a row that stays `partly closed` and whose Status cell changed gets `(#N)`
+- for a row that stays `partly closed` and whose Status cell changed, landing asks whether the PR closed another part, with no as the default
 
 **Status:** unrun
 
@@ -190,6 +190,10 @@ An automated reviewer left four findings on PR #30. The PR merged before they we
 | Finding | Fix |
 |---|---|
 | The landing procedure passed a bare PR number to `gh`. An `owner/repo#N` or URL ref then read a PR in the checkout's own repo. | `landing-records.md` defines `<ref>`, the caller's normalized form. Each `gh pr` call takes it. |
-| A row that stayed `partly closed` while more of it closed got no citation. § *Verify* used the same rule, so it could not see the gap. | A row also counts when its first word is `partly` on both sides and its Status cell changed. |
-| A reversed ADR went back to `Proposed`. Landing and `/record-merge` then proposed acceptance again, and § *Verify* reported it missing. | A reversal writes the registry's rejected value, or `Rejected in #<n>`. § *Verify* reports any other status as none expected. |
-| The fix lane skipped Gate 2, so nothing checked that `/build` ran every contract item. | A precondition requires `Next step: — (ready for /feature-merge)`. Gate 2 checks that each contract item has a completed entry and a test that exists. |
+| A row that stayed `partly closed` while more of it closed got no citation. § *Verify* used the same rule, so it could not see the gap. | When a row's first word is `partly` on both sides and its Status cell changed, landing asks whether the PR closed another part. The default answer is no, because the change can be a note. § *Verify* does not check such rows. |
+| A reversed ADR went back to `Proposed`. Landing and `/record-merge` then proposed acceptance again, and § *Verify* reported it missing. | A reversal writes the registry's rejected value, or `Rejected in #<n>`. § *Verify* reports a rejected value as none expected, and any other status as unexpected. |
+| The fix lane skipped Gate 2, so nothing checked that `/build` ran every contract item. | A precondition stops while `Next step` names a contract item. Gate 2 checks that each contract item has a completed entry and a test that exists. |
+
+A fresh-context review of that follow-up found that its first `Next step` precondition, which accepted only the ready value, could lock up the lane. A `/checkpoint` drop or a park and resume leaves `Next step: —`, and `/build` runs only for a named contract item. The precondition now stops only on a named item. One finding from that review waits:
+
+- `/record-merge` rule 1 and § *Verify* match a summary on a bare `#<n>`. For a PR in another repo, a local summary with the same number can match. A fork workflow is not affected, because there the number names the same PR.

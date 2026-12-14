@@ -112,7 +112,7 @@ Add a section to `feature-merge.md`: **Land the records**. It writes the facts t
 
 **How to tell that this branch closed a row.** Read the **first word** of the Status cell, never a word match anywhere in the cell. A row counts when its first word at `HEAD` is `closed` or `partly`, and its first word at the merge base was something else. A row that is new on this branch and starts `open` gets no citation in Status. The target's free-text Status cells are the reason for this rule: a match on "closed" anywhere in the cell read three open rows as fixed (issue #15, comment of 2026-11-18).
 
-> **Amendment (2026-12-14) — a further partial closure counts.** A row whose first word is `partly` on both sides also counts when its Status cell changed. The branch closed another part of it. Under the rule above, a second fix to a `partly closed` row landed no citation, and § *Verify* used the same rule, so it could not see the gap (PR #30 review).
+> **Amendment (2026-12-14) — a further partial closure counts.** Under the rule above, a second fix to a `partly closed` row landed no citation. Now, when a row's first word is `partly` on both sides and its Status cell changed, landing asks whether this PR closed another part. The default answer is no, because the change can be a note only. § *Verify* does not check such rows, so a declined citation is not proposed again (PR #30 review).
 
 0.15.0 therefore ships the fixed first-word vocabulary from the #15 comment: `open`, `partly closed`, `dormant`, `accepted`, `closed`. Add it to `documenter` § *The findings ledger*. Text after the first word stays free. 0.16.0 keeps the issue filing.
 3. ADR status changes, per § 4.
@@ -227,7 +227,7 @@ Add a short fix-lane note to **Red**:
 - **PR creation, landing, rerun, and closeout** are the same as for a feature. The PR title comes from the fix record's title.
 - **`Closes #N` for issue sources.** When a source is an issue, the fix record names it under the issues the fix closes, and the PR body says `Closes #N`. The PR-creation proposal shows that line, so the user confirms it. This is the only tracker write in 0.15.0. Without it, an issue-sourced fix merges while its issue stays open, and the fix record claims a closure that did not happen.
 
-> **Amendment (2026-12-14) — Gate 2 checks the contract.** With Gate 2 skipped, nothing checked that `/build` ran every contract item. The fix-lane preconditions accepted an approved record, Gate 1 passed because the missing tests were never written, and Gate 3 checks security. The fix lane now runs one Gate 2 check: each `### Contract <n>` item has a `## Completed steps` entry that names its reproducing test, and that test exists. The preconditions also require `Next step: — (ready for /feature-merge)`. The `engineer` skill writes the entry as `- Contract <n> — <short name>. … Test: <name>.` (PR #30 review).
+> **Amendment (2026-12-14) — Gate 2 checks the contract.** With Gate 2 skipped, nothing checked that `/build` ran every contract item. The fix-lane preconditions accepted an approved record, Gate 1 passed because the missing tests were never written, and Gate 3 checks security. The fix lane now runs one Gate 2 check: each `### Contract <n>` item has a `## Completed steps` entry that names its reproducing test, and that test exists. The preconditions also stop when `Next step` still names a contract item. The `engineer` skill writes the entry as `- Contract <n> — <short name>. … Test: <name>.` (PR #30 review).
 
 ### 3. The project state doc is a discovered artifact
 
@@ -267,7 +267,7 @@ When main moves before the merge, these facts go stale. § 1 *When main moves be
 
 **`documenter` § *Status and lifecycle handling*** allows one edit to an accepted ADR today: the change to `Superseded by`. Add the second: Proposed → Accepted, at landing, on the status value only.
 
-> **Amendment (2026-12-14) — a reversal writes a rejected value.** Review can reverse an ADR that this branch introduced. Its Status then takes the registry's rejected value, or `Rejected in #N` when the registry has none. It never goes back to `Proposed`. A `Proposed` value made the next landing pass and `/record-merge` propose acceptance again, and § *Verify* reported the ADR as missing after the merge. Acceptance proposes only for `Proposed`. § *Verify* reports an introduced ADR with another status as none expected (PR #30 review).
+> **Amendment (2026-12-14) — a reversal writes a rejected value.** Review can reverse an ADR that this branch introduced. Its Status then takes the registry's rejected value, or `Rejected in #N` when the registry has none. It never goes back to `Proposed`. A `Proposed` value made the next landing pass and `/record-merge` propose acceptance again, and § *Verify* reported the ADR as missing after the merge. Acceptance proposes only for `Proposed`. § *Verify* reports an introduced ADR with a rejected value as none expected. When later review restores the decision, the Status goes back to `Accepted in #N` (PR #30 review).
 
 ### 5. `/record-merge` for merges outside the lifecycle
 

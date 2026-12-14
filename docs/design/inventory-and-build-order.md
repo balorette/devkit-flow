@@ -401,7 +401,7 @@ Decided in [ADR-0011](0011-records-land-with-the-merge.md), planned in [`docs/pl
 
 - **Landing.** `/feature-merge` gains `### Land the records`. After the PR opens, it writes the PR citations, ADR status, and the project state doc on the feature branch (commit `/feature-merge: land records (PR #<n>)`). The records reach mainline inside the merge. `pack/references/landing-records.md` holds the one copy of the procedure.
 - **PR-only closeout.** In PR flow, closeout verifies the records and makes no commit on mainline. The next `/feature-start` or `/fix` clears `.claude/state.md` in its own first commit. Local-merge flow keeps its direct commits.
-- **`/fix`.** The fix lane takes an issue or findings-ledger row to a contract, a fix branch, and a fix record. `/build` and `/feature-merge` run unchanged. Commit `/fix: start <slug>`.
+- **`/fix`.** The fix lane takes an issue or findings-ledger row to a contract, a fix branch, and a fix record. `/build` runs one cycle per contract item. `/feature-merge` runs Gate 1, a contract check at Gate 2, and Gate 3. Commit `/fix: start <slug>`.
 - **`/record-merge`.** Records or backfills merged PRs through a records PR. It never touches `.claude/state.md`. Commit `/record-merge: #<n>[, #<m>]`.
 - **The drift hook** reads `owned_files` from the fix record when `Lane: fix`. It stays silent when the current branch is not `Active branch`.
 - **The state template** gains the `Lane:` and `Source:` fields. `tests/test_state_template_fields.py` is the ninth suite. It checks that each `**Field:**` line in `state.md.template` has a field doc.

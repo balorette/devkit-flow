@@ -324,7 +324,7 @@ For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new
 
 - A superseded ADR's Status changes to `Superseded by ADR-MMMM`.
 - A proposed ADR's Status changes to `Accepted in #<n>` in PR flow, or `Accepted <YYYY-MM-DD>` in local-merge flow. `/feature-merge`'s landing step makes this edit.
-- While `Phase: in-review`, review can reverse an ADR that this branch introduced. The landing step has often marked it `Accepted in #<n>` already. Then its Status changes to the registry's rejected value. When the registry has none, write `Rejected in #<n>`. Never write `Proposed`. The landing step and `/record-merge` propose acceptance for each introduced ADR that reads `Proposed`. `/pr-review` stage 2 and a `/checkpoint` amendment propose this edit.
+- While `Phase: in-review`, review can reverse an ADR that this branch introduced. The landing step has often marked it `Accepted in #<n>` already. Then its Status changes to the registry's rejected value. When the registry has none, write `Rejected in #<n>`. Never write `Proposed`. When later review restores the decision, change the Status back to `Accepted in #<n>`. The landing step and `/record-merge` propose acceptance for each introduced ADR that reads `Proposed`. `/pr-review` stage 2 and a `/checkpoint` amendment propose this edit.
 
 ## Section-depth preservation
 

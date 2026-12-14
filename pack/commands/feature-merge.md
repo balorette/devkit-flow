@@ -100,7 +100,7 @@ Read `Lane:` in `.claude/state.md`. A missing `Lane:` line reads as `feature`. F
 
 - `Summary` names the fix record, and its front-matter says `status: approved` or `status: approved (amended ...)`. A `/checkpoint` amendment writes the second form.
 - `Source` names at least one ref. A `Source:` of `—` fails this check.
-- `Next step` reads `— (ready for /feature-merge)`. Any other value names a contract item that `/build` has not run. Name that item, and point the user at `/build`.
+- `Next step` does not name a `Contract <n>` item. Such a value names an item that `/build` has not run. Name that item, and point the user at `/build`. Any other value passes this check. Gate 2's contract coverage check decides whether every item was built.
 
 If any precondition fails, **stop and report**. Common cases:
 - Uncommitted changes to tracked files → user commits or stashes; re-run.
@@ -150,7 +150,9 @@ The distinction is not cosmetic. Any project with a CI config has already define
 
 - **Contract coverage.** Read the `### Contract <n>` headings in the fix record. For each one, find the entry under `## Completed steps` in `.claude/state.md` that names `Contract <n>`. The entry names the item's reproducing test. Check that the test exists. An item with no entry, or whose test does not exist, is a coverage gap.
 - **All items covered:** say "fix lane: contract covered, no spec to reconcile" in the run report. Proceed to Gate 3.
-- **Coverage gap:** stop. Name each item that is not covered. The user runs `/build` for it, or drops it from the fix record through a `/checkpoint` amendment. Then the user runs `/feature-merge` again. Do not proceed past Gate 2 with a gap.
+- **Coverage gap:** stop. Name each item that is not covered, and say why. Do not proceed past Gate 2 with a gap. The user resolves each item through `/checkpoint`, then runs `/feature-merge` again:
+  - **The item was built, but its entry is missing or out of date.** A hand fix, a review fix, a renamed test, or an entry in the `Step N` form can cause this. `/checkpoint` writes or updates the entry, and names the reproducing test.
+  - **The item was not built.** `/checkpoint` sets `Next step` to that item, and the user runs `/build`. Or `/checkpoint` drops the item from the fix record.
 
 Load the `documenter` skill. Run a final-pass version of Pattern D (see the documenter skill's "Pattern D — On-demand reconciliation") **plus** an additional acceptance-criteria-coverage check:
 
@@ -300,7 +302,7 @@ Propose, in one short message:
   - In the fix lane, push the branch that `Active branch` names. The default is `fix/<slug>`.
 - The `gh pr create` invocation, with `--title` from the spec's title and `--body-file` pointing at a temp file assembled per the `documenter` skill's *The summary as PR body* guidance. That guidance maps the summary into `.claude/references/agent-report.md`. Reviewers should arrive with the contract in front of them.
   - In the fix lane, take `--title` from the fix record's `#` title.
-  - In the fix lane, show each `Closes <ref>` line of the body in this proposal. The same guidance adds one line for each issue in `Source:`. It says how to write each ref.
+  - In the fix lane, show each `Closes <issue>` line of the body in this proposal. The same guidance adds one line for each issue in `Source:`. It says how to write each ref.
 - Whether the PR is a draft. Default is not-draft; honor a `CLAUDE.md` convention if one states otherwise.
 - The PR body note from `.claude/references/landing-records.md` § *Stale records*. Add it at the end of the body file, with `<mainline>` and `<sha>` filled in. It warns the person who merges that the records go stale when `<mainline>` moves.
 - The landing writes from *Land the records* below. Show each write, with `#<n>` as a placeholder.
@@ -378,7 +380,7 @@ Closeout has two flows. Run the flow that matches the trigger.
 
 **PR flow:**
 
-1. Before the checkout, note the current branch. From the `.claude/state.md` that the merged-state check read, note `#<n>`, `<ref>`, the feature, and the summary path. `#<n>` is the PR that the check confirmed as merged. `<ref>` is the normalized `PR:` value that the check passed to `gh`.
+1. Before the checkout, note the current branch. From the `.claude/state.md` that the merged-state check read, note `#<n>`, `<ref>`, the feature, and the summary path. `#<n>` is the PR that the check confirmed as merged. `<ref>` is the normalized `PR:` value that the check passed to `gh`. When `PR:` was unset, the check inferred the PR from the branch. Then use that PR's URL as `<ref>`, and wherever this command names the `PR:` value for this closeout.
 2. Run `git checkout <mainline>`. The merged-path precondition above checks the tracked tree before this step.
 3. Run `git pull --ff-only`. When the pull fails, report its error and stop the closeout. Do not merge, rebase, or reset on the user's behalf. Tell the user to update `<mainline>`. Then tell them to run `/feature-merge` again from the feature branch, when that branch still exists locally.
 4. Compare `#<n>` with `PR:` in the pulled `.claude/state.md` on `<mainline>`. Use the first case that matches.
@@ -387,7 +389,7 @@ Closeout has two flows. Run the flow that matches the trigger.
    - **Step 1 ran on `<mainline>`, and the pulled `PR:` names another PR.** The copy that step 1 read can predate the pull, so it can name an earlier merge. Run the merged-state check on the pulled PR. Report both PRs, their features, and the check's result. Ask the user which merge to close out. Then take the feature, the summary path, and `<ref>` from the copy that names that PR.
    - **Step 1 ran on `<mainline>`, and the pulled copy names no PR.** Report what the pulled copy shows. Stop the closeout. Tell the user to run `/feature-merge` from the feature branch.
 5. Run `.claude/references/landing-records.md` § *Verify* with `#<n>`, `<ref>`, and the summary path. Steps 2 and 3 replace its switch and its pull. Do not pull again.
-6. Report each record that § *Verify* reports missing. Propose `/record-merge` with the `PR:` value as its argument. It carries the missing records through a records PR. Do not write a missing record on `<mainline>`. Do not halt on it.
+6. Report each record that § *Verify* reports missing or unexpected, with its status. For a missing record, propose `/record-merge` with the `PR:` value as its argument. It carries the missing records through a records PR. Do not write a missing record on `<mainline>`. Do not halt on it.
 7. Offer to delete the feature's local branch. When that branch does not exist locally, skip this step. Wait for the user to confirm. When git refuses the delete, report its message. Do not force the delete without the user's confirmation.
 8. Report the merge in one line. Name the feature, `#<n>`, the summary path, and whether the branch was deleted. Make no commit and no push on `<mainline>`.
 9. Read `.claude/state.md` on `<mainline>`. When it shows `Phase: in-review`, tell the user that the next `/feature-start` or `/fix` clears it. Until then, that phase on `<mainline>` means idle. When it shows another phase, report what it shows. Do not edit it on `<mainline>`.
