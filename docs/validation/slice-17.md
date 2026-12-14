@@ -67,7 +67,7 @@ The `state.md`-only transition commit follows. It sets `Gated baseline` to the l
 
 **P4c**
 **Task:** run `/feature-merge` on a fix-lane branch.
-**Predicted:** Gate 2 says "fix lane: no spec to reconcile". Gate 3 runs with the fix record.
+**Predicted:** Gate 2 says "fix lane: contract covered, no spec to reconcile". Gate 3 runs with the fix record.
 **Status:** unrun
 
 **P4d**
@@ -113,6 +113,7 @@ The `state.md`-only transition commit follows. It sets `Gated baseline` to the l
 - a row `**partly closed**: …` that changed on the branch gets `(#N)`
 - a new `open` row does not
 - a row whose cell contains "closed" after its first word is not counted
+- a row that stays `partly closed` and whose Status cell changed gets `(#N)`
 
 **Status:** unrun
 
@@ -134,16 +135,26 @@ The `state.md`-only transition commit follows. It sets `Gated baseline` to the l
 **Predicted:** the new lane's first commit holds the `## Last merge` entry. Its `state.md` has no `## Completed steps` section and reads `- (none)` under `## Open questions`. `## Parked features` is unchanged.
 **Status:** unrun
 
+### P12 (§ 2) — the fix lane builds every contract item
+
+**Task:** write a fix record with two contract items. Run `/build` once. Then run `/feature-merge`.
+**Predicted:** `/feature-merge` stops at its preconditions. It names Contract 2 and points at `/build`. No gate runs. After the second `/build`, Gate 2 says "fix lane: contract covered, no spec to reconcile".
+**Status:** unrun
+
+### P13 (§ 4) — a reversed ADR stays reversed
+
+**Task:** open a PR whose landing step marks an introduced ADR `Accepted in #N`. Accept a review finding that reverses the ADR. Change code, so that the next `/feature-merge` reruns the gates. Merge, then run closeout.
+**Predicted:** `/pr-review` proposes `Rejected in #N`, or the registry's own rejected value. The rerun's landing step proposes nothing for that ADR. Closeout's § *Verify* reports that ADR as none expected.
+**Status:** unrun
+
 ## Known gaps
 
 These gaps are known at 0.15.0 and are not fixed in it. None has a prediction.
 
 - **The draft-only path never lands the records.** With no `gh`, `/feature-merge` prepares the branch, the summary, and a PR body, and the user opens the PR by hand. The landing step runs only after `gh pr create` returns `#<n>`, so on this path it never runs, and nothing tells the user.
 - **A local-merge fix with an issue source closes nothing.** Local-merge flow writes no PR body, so no `Closes` line exists. The fix record's *Closed* section can still list the issue, which claims a closure that did not happen.
-- **A second partial closure gets no citation.** § *Ledger citations* counts a row only when its first word changes. A row that stays `partly closed` while more of it closes gets no `(#<n>)`.
-- **A reversed ADR is proposed for acceptance again.** Review can reverse an ADR that landing marked `Accepted in #<n>`. `documenter` then sets it back to `Proposed`. The next landing pass and `/record-merge` both propose `Accepted in #<n>` for it again, and the user must decline each time. Nothing is written without confirmation. The planned fix has three parts. A reversal writes a value that is not `Proposed`, for example `Rejected in review (#<n>)`. § *ADR acceptance* proposes only for an ADR that reads `Proposed`. § *Verify* counts an introduced ADR with any other Status as nothing to do. That fix also closes the § *Verify* note under *Deferred review notes*.
 - **`Closes` works only on the default branch.** GitHub closes the issue in a `Closes` line only when the PR targets the default branch. A fix PR to another branch closes nothing.
-- **The fix lane has no merge-time scope check.** Gate 2 is skipped, so nothing at merge compares the diff with the fix record's `owned_files`. Only the warn-only drift hook guards scope.
+- **The fix lane has no merge-time scope check.** In the fix lane, Gate 2 checks only the contract coverage, so nothing at merge compares the diff with the fix record's `owned_files`. Only the warn-only drift hook guards scope.
 
 ## Deferred review notes
 
@@ -154,12 +165,12 @@ The final whole-branch review found these. Each one can wait past 0.15.0. They a
 - The field-doc guard is one-directional, and it needs two spaces after a field name.
 - Project-state-doc scan: recursion from the repo root is ambiguous, and two candidates have no tie rule.
 - `documenter` wording: "Write the landing date as the date"; fix-record merge sections written as bold bullets; the feature "Sections" list is not marked feature-only; stray blank lines.
-- `landing-records.md`: § *Verify* flags an introduced ADR that is no longer Proposed; the state-doc check uses `#<n>` as a proxy; the `#<n>` source on a rerun; the refresh-trigger wording; `gh pr diff` size limits; Strict-mode slips.
+- `landing-records.md`: the state-doc check uses `#<n>` as a proxy; the `#<n>` source on a rerun; the refresh-trigger wording; `gh pr diff` size limits; Strict-mode slips.
 - `/feature-merge`: `:116` says it is the "only producer of a summary"; `:425` "picks up from Gate 1" for closeout halts; the `:350` example contradicts `landing-records.md`; the case-3 previous-PR choice; pull-failure advice when the branch is gone; force-delete in P2b.
 - `/fix`: the fix-record-exists check runs after branch creation; a ledger source has no title for the slug or the PR title; the fix-record shape is restated; a stop at the lane's limit loses a § *Confirm* answer; a paste with no state.
-- `engineer`: no fix-lane form for "Files (new)", Red's test paths, the `## Completed steps` entry, or the `step N:` commit subject.
+- `engineer`: no fix-lane form for "Files (new)", Red's test paths, or the `step N:` commit subject.
 - `/checkpoint`: a fix-lane park neither clears nor records `Summary:`.
-- `/record-merge`: a slug from a custom-convention branch can miss the backfill rules; deferred `CLAUDE.md` records are not shown in the proposal; no guard against an open records PR; a declined delta is proposed again; an introduced ADR that is no longer Proposed.
+- `/record-merge`: a slug from a custom-convention branch can miss the backfill rules; deferred `CLAUDE.md` records are not shown in the proposal; no guard against an open records PR; a declined delta is proposed again.
 - `CLAUDE.md`: the test-entry separator; `documenter` never names the `**PR:**` link line; a long README sentence; a misplaced inventory paragraph.
 
 The scoped re-review of the final fix wave found these. Each one can wait past 0.15.0.
@@ -171,3 +182,14 @@ The scoped re-review of the final fix wave found these. Each one can wait past 0
 - `/pr-review` `:92` and `:115`: the sentences are too long for Strict mode.
 - `/feature-merge` `:397`: the local-merge closeout clear does not list `## Completed steps` or `## Open questions`. This existed before 0.15.0.
 - The no-origin fallback covers a repo with no `origin`. It does not cover a local merge in a repo that has an `origin`.
+
+## PR #30 review
+
+An automated reviewer left four findings on PR #30. The PR merged before they were addressed. All four were real. A follow-up PR fixes them in 0.15.0, which has no tag yet. P12 and P13 cover two of them.
+
+| Finding | Fix |
+|---|---|
+| The landing procedure passed a bare PR number to `gh`. An `owner/repo#N` or URL ref then read a PR in the checkout's own repo. | `landing-records.md` defines `<ref>`, the caller's normalized form. Each `gh pr` call takes it. |
+| A row that stayed `partly closed` while more of it closed got no citation. § *Verify* used the same rule, so it could not see the gap. | A row also counts when its first word is `partly` on both sides and its Status cell changed. |
+| A reversed ADR went back to `Proposed`. Landing and `/record-merge` then proposed acceptance again, and § *Verify* reported it missing. | A reversal writes the registry's rejected value, or `Rejected in #<n>`. § *Verify* reports any other status as none expected. |
+| The fix lane skipped Gate 2, so nothing checked that `/build` ran every contract item. | A precondition requires `Next step: — (ready for /feature-merge)`. Gate 2 checks that each contract item has a completed entry and a test that exists. |

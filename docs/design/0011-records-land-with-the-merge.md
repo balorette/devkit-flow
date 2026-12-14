@@ -103,12 +103,16 @@ Add a section to `feature-merge.md`: **Land the records**. It writes the facts t
 
 > **Amendment (2026-12-10) — the landing procedure lives in a reference.** `pack/references/landing-records.md` holds the one copy of this procedure, because three places run it: *Land the records*, closeout's check, and `/record-merge` ([ADR-0008](0008-step-invariants.md) clause 3's corollary). After the merge it reads the change set from `gh pr diff <n>`, because `git merge-base <mainline> HEAD` on mainline no longer isolates the PR. Before the merge it bases the change set on `origin/<mainline>` after `git fetch origin <mainline>`, because a stale local `<mainline>` pulls other PRs' closures into the change set, and the landing step would then cite this PR for closures it did not make: a record that asserts a fact that is not true.
 
+> **Amendment (2026-12-14) — `gh` gets the PR's repo.** Each `gh pr` call in the landing procedure takes the caller's normalized ref, `<ref>`, and not the bare number. `state.md`'s `PR:` field and `/record-merge` both accept `owner/repo#N` and URLs. A bare number selects a PR in the checkout's own repo, so the summary could link an unrelated PR, and § *Verify* could read the wrong diff (PR #30 review).
+
 **What it writes:**
 
 1. The PR reference in the summary at the `Summary:` path: a `pr: "#N"` front-matter field and a link line. In PR flow the summary does not get a `merged:` date at authoring, because the merge date is not known then. The PR records it. Local-merge flow keeps `merged:` as today.
 2. The PR reference in the Status cell of each ledger row that this branch closed or partly closed. Example cell: `closed (#191)`.
 
 **How to tell that this branch closed a row.** Read the **first word** of the Status cell, never a word match anywhere in the cell. A row counts when its first word at `HEAD` is `closed` or `partly`, and its first word at the merge base was something else. A row that is new on this branch and starts `open` gets no citation in Status. The target's free-text Status cells are the reason for this rule: a match on "closed" anywhere in the cell read three open rows as fixed (issue #15, comment of 2026-11-18).
+
+> **Amendment (2026-12-14) — a further partial closure counts.** A row whose first word is `partly` on both sides also counts when its Status cell changed. The branch closed another part of it. Under the rule above, a second fix to a `partly closed` row landed no citation, and § *Verify* used the same rule, so it could not see the gap (PR #30 review).
 
 0.15.0 therefore ships the fixed first-word vocabulary from the #15 comment: `open`, `partly closed`, `dormant`, `accepted`, `closed`. Add it to `documenter` § *The findings ledger*. Text after the first word stays free. 0.16.0 keeps the issue filing.
 3. ADR status changes, per § 4.
@@ -223,6 +227,8 @@ Add a short fix-lane note to **Red**:
 - **PR creation, landing, rerun, and closeout** are the same as for a feature. The PR title comes from the fix record's title.
 - **`Closes #N` for issue sources.** When a source is an issue, the fix record names it under the issues the fix closes, and the PR body says `Closes #N`. The PR-creation proposal shows that line, so the user confirms it. This is the only tracker write in 0.15.0. Without it, an issue-sourced fix merges while its issue stays open, and the fix record claims a closure that did not happen.
 
+> **Amendment (2026-12-14) — Gate 2 checks the contract.** With Gate 2 skipped, nothing checked that `/build` ran every contract item. The fix-lane preconditions accepted an approved record, Gate 1 passed because the missing tests were never written, and Gate 3 checks security. The fix lane now runs one Gate 2 check: each `### Contract <n>` item has a `## Completed steps` entry that names its reproducing test, and that test exists. The preconditions also require `Next step: — (ready for /feature-merge)`. The `engineer` skill writes the entry as `- Contract <n> — <short name>. … Test: <name>.` (PR #30 review).
+
 ### 3. The project state doc is a discovered artifact
 
 Add a fourth artifact type to `artifact-locations.md`: **project state doc**. It differs from specs, plans, and summaries in three ways:
@@ -260,6 +266,8 @@ When main moves before the merge, these facts go stale. § 1 *When main moves be
 **No ADR accepted:** nothing changes.
 
 **`documenter` § *Status and lifecycle handling*** allows one edit to an accepted ADR today: the change to `Superseded by`. Add the second: Proposed → Accepted, at landing, on the status value only.
+
+> **Amendment (2026-12-14) — a reversal writes a rejected value.** Review can reverse an ADR that this branch introduced. Its Status then takes the registry's rejected value, or `Rejected in #N` when the registry has none. It never goes back to `Proposed`. A `Proposed` value made the next landing pass and `/record-merge` propose acceptance again, and § *Verify* reported the ADR as missing after the merge. Acceptance proposes only for `Proposed`. § *Verify* reports an introduced ADR with another status as none expected (PR #30 review).
 
 ### 5. `/record-merge` for merges outside the lifecycle
 
@@ -350,7 +358,7 @@ This ADR fixes the direction. The 0.16.0 plan is written after the 0.15.0 dogfoo
 - **Mainline's `state.md` lags between merges.** It names the last merged feature until the next lane starts. The template comment says so.
 - **Whole-project facts can go stale before the merge.** The PR body note and the `in-review` check say when. The refresh is a branch update and a rerun.
 - **Two open PRs can conflict on the project state doc.** This is a normal merge conflict in a docs file. The landing commit is small. Accept it.
-- **An Accepted ADR in an open PR can be reversed by review.** Then `/pr-review` or `/checkpoint` amends its status. The text on the branch stays true at the moment of merge.
+- **An Accepted ADR in an open PR can be reversed by review.** Then `/pr-review` or `/checkpoint` amends its status to a rejected value. The text on the branch stays true at the moment of merge.
 - **Lifecycle commands gain a `Lane:` branch.** `/build` and `/feature-merge` branch in their preconditions. `/feature-merge` also branches at Gate 2 and Gate 3. `/checkpoint` and `/pr-review` read spec and plan paths in places. The builder must find each such place and decide what it does for a fix.
 - **The drift hook changes.** `doc-drift-detector.py` gains a fix-lane branch and new test cases. This is the only Python change in 0.15.0.
 - **The commands list grows from 8 to 10.** Update README, `devkit-orientation.md`, and `docs/design/inventory-and-build-order.md`. `install_lib.py`'s `TRACKED_DIRS` already covers `commands/`.
@@ -384,7 +392,7 @@ Claude made these calls. Each one can be reversed in review:
 
 1. The fix record is the summary, created at `/fix`. One durable doc per fix.
 2. `/fix` stops after the contract is confirmed. `/build` runs the cycles.
-3. The fix lane keeps Gate 1 and skips Gate 2.
+3. The fix lane keeps Gate 1 and skips Gate 2. Amended 2026-12-14: Gate 2 runs one check, contract coverage.
 4. The fix record carries a one-line threat model for Gate 3.
 5. One `Source:` field, not a separate `Issue:` field.
 6. The project state doc is never created by the pack and is always confirmed.

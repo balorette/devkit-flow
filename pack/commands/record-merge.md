@@ -77,7 +77,7 @@ Read every PR before you propose a write.
    Two cases need the user.
    - When more than one summary matches, list them. Ask which one is the PR's summary.
    - When a backfill PR has no summary that matches, ask the user for its path. Never write a second summary.
-8. **Verify.** For each PR, run `.claude/references/landing-records.md` § *Verify*. Pass `#<n>` and the summary that step 7 found.
+8. **Verify.** For each PR, run `.claude/references/landing-records.md` § *Verify*. Pass `#<n>`, `<ref>`, and the summary that step 7 found.
    - *Preconditions* checks 1 and 3 already did the switch and the pull that § *Verify* names. Use the change set from step 4. Do not read it again.
    - A record-mode PR has no summary yet, so § *Verify* reports its summary citation missing.
    - When § *Verify* reports no record missing, skip the PR. Report it as recorded.
@@ -91,7 +91,7 @@ When step 8 skips every PR, stop. Report that every record is present.
 
 Propose every write for every PR as one batch. The `documenter` skill's § *The cardinal discipline* covers a multi-doc batch.
 
-For each PR, run the landing sections below with `#<n>` set to that PR. They are sections of `.claude/references/landing-records.md`. Read each record as it stands on `<mainline>` now. Each section proposes only what is missing there.
+For each PR, run the landing sections below with `#<n>` and `<ref>` set to that PR. They are sections of `.claude/references/landing-records.md`. Read each record as it stands on `<mainline>` now. Each section proposes only what is missing there.
 
 **Backfill mode.** For each backfill PR, propose exactly the records that Phase A step 8 reported missing. Run the section for each one, in this order.
 

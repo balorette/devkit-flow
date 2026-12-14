@@ -85,7 +85,7 @@ Before declaring the step complete:
 
    This is the same rule `/feature-merge` Gate 1 follows, for the same reason, and it is the per-step half of it. A gate that only runs at merge is a gate you learn about across the whole feature's diff instead of in the step that broke it. The first brownfield target had four blocking gates where this loop ran two; the missing one was a diff-coverage threshold, which surfaced after step 6 at 80% and cost six new tests written against code from several different steps. Had the loop run it per step, the failure would have been three tests in the step that caused it.
 4. Update `.claude/state.md`:
-   - Append a one-line entry to a `## Completed steps` section (create the section on first use of a feature): `- Step N — <heading>. <one-line summary including test count if relevant>.`
+   - Append a one-line entry to a `## Completed steps` section (create the section on first use of a feature): `- Step N — <heading>. <one-line summary including test count if relevant>.` In the fix lane, write `- Contract <n> — <short name>. <one-line summary>. Test: <the reproducing test's name>.` `/feature-merge` Gate 2 reads this entry.
    - Set `Next step` to the next plan item, or `—` if this was the last step. In the fix lane, set it to the next `Contract <n> — <short name>` item. After the last item, set `Next step: — (ready for /feature-merge)`.
    - If `Phase` is `plan-draft` or `plan-approved` when the first step starts, bump it to `building`. If this is the last step and the build is finished, leave Phase as `building` until `/feature-merge` (slice 6) clears it.
 

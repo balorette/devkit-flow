@@ -304,7 +304,7 @@ The first word of the Status cell comes from five values: `open`, `partly closed
 
 **A ledger nobody reads is worse than none.** `pm` reads it during `/feature-start`'s orient phase, so open findings in the area of new work surface as prior art. If that stops happening, this file is a graveyard that costs maintenance and returns nothing — delete it rather than maintain it.
 
-**While the PR is open, a closure cites it.** While `Phase: in-review`, change a Status cell to `closed` or `partly closed` only with `(#N)` in the same edit. The user has already confirmed that closure. A new `open` row gets no citation.
+**While the PR is open, a closure cites it.** While `Phase: in-review`, change a Status cell to `closed` or `partly closed` only with `(#N)` in the same edit. That includes a `partly closed` cell that records another closed part. The user has already confirmed that closure. A new `open` row gets no citation.
 
 ## Status and lifecycle handling
 
@@ -324,7 +324,7 @@ For ADRs: do **not** edit accepted ADRs. If an ADR needs revisiting, write a new
 
 - A superseded ADR's Status changes to `Superseded by ADR-MMMM`.
 - A proposed ADR's Status changes to `Accepted in #<n>` in PR flow, or `Accepted <YYYY-MM-DD>` in local-merge flow. `/feature-merge`'s landing step makes this edit.
-- While `Phase: in-review`, review can reverse an ADR that the landing step marked `Accepted in #<n>`. Then its Status changes back to `Proposed`. When the registry has its own rejected value, write that value instead. `/pr-review` stage 2 and a `/checkpoint` amendment propose this edit.
+- While `Phase: in-review`, review can reverse an ADR that this branch introduced. The landing step has often marked it `Accepted in #<n>` already. Then its Status changes to the registry's rejected value. When the registry has none, write `Rejected in #<n>`. Never write `Proposed`. The landing step and `/record-merge` propose acceptance for each introduced ADR that reads `Proposed`. `/pr-review` stage 2 and a `/checkpoint` amendment propose this edit.
 
 ## Section-depth preservation
 

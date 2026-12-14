@@ -14,11 +14,12 @@ Write them on the branch before the merge. Then they arrive on mainline with the
 ## Inputs and order
 
 - **`#<n>`** is the PR whose records you write. In `/feature-merge`, it is the PR that `gh pr create` returned. In `/record-merge`, it is the merged PR that you record.
+- **`<ref>`** is how you pass that PR to `gh`. The caller gives it in a normalized form: the number, `<number> -R owner/repo`, or the PR URL. Pass `<ref>` to every `gh pr` command in this file. Never rebuild it from `#<n>`. A bare number selects a PR in the checkout's own repo, and that can be another PR. Write `#<n>` in the records.
 - **`<mainline>`** is the branch that the PR merges into.
 - **The change set** is what the PR changes. It has a base side and a head side. The sections below name only the sides.
   - On the branch, before the merge, run `git fetch origin <mainline>` first. The base side is `git merge-base origin/<mainline> HEAD`. The head side is `HEAD`. Read the change set from `git diff origin/<mainline>...HEAD`. Never use the local `<mainline>`. It can be older than `origin/<mainline>`. Then the change set holds other PRs' changes.
   - When the repo has no `origin` remote, the flow is local-merge. Skip the fetch. Use the local `<mainline>` in place of `origin/<mainline>`. It is the only mainline.
-  - After the merge, `git merge-base` no longer isolates the PR. Read the change set from `gh pr diff <n>`. A removed line is the base side. An added line is the head side.
+  - After the merge, `git merge-base` no longer isolates the PR. Read the change set from `gh pr diff <ref>`. A removed line is the base side. An added line is the head side.
 
 Run §§ *Summary citation*, *Ledger citations*, *ADR acceptance*, and *Project state doc* in that order. Each section writes only what is missing. A second run on an unchanged tip writes nothing.
 
@@ -40,7 +41,7 @@ Skip this section in local-merge flow. There the summary keeps its `merged:` dat
 
 1. Open the summary. `/feature-merge` reads its path from `state.md`'s `Summary:` field. `/record-merge` opens the summary that it found or wrote for the PR. In the fix lane, `Summary:` names the fix record. Treat it as the summary.
 2. Add `pr: "#<n>"` to the front-matter, after the `feature:` key. Do not add a `merged:` key.
-3. Add the link line `**PR:** [#<n>](<url>)` under the title heading, as its own paragraph. Read `<url>` from `gh pr view <n> --json url`.
+3. Add the link line `**PR:** [#<n>](<url>)` under the title heading, as its own paragraph. Read `<url>` from `gh pr view <ref> --json url`.
 
 When the front-matter already holds `pr: "#<n>"`, skip step 2. When the link line is present, skip step 3. When `pr:` names a different PR, stop and ask.
 
@@ -53,15 +54,16 @@ Skip this section in local-merge flow. When the project keeps no findings ledger
 1. Trim the cell. Then strip leading `*`, `_`, and `` ` `` characters.
 2. Read the first word. A word is a run of letters. Ignore case. Read `partly closed` as one status. Never count a match after the first word.
 3. Match each row across the two sides of the change set by its ID, the first cell.
-4. Count a row when both of these are true:
-   - On the head side, its first word is `closed` or `partly`.
+4. Count a row when its first word on the head side is `closed` or `partly`, and one of these is true:
    - On the base side, its first word was something else, or the row was absent.
+   - On both sides, its first word is `partly`, and the Status cell changed. The branch closed another part of the row.
 
 Examples:
 
 - `**partly closed (#150)**: parser half closed; CLI half open` reads as `partly closed`.
 - `open, closed in part by the parser fix` reads as `open`. The later "closed" does not count.
 - A new row that starts `open` does not count. It gets no citation in Status.
+- `partly closed (#150): parser half closed; CLI half open` on the base side and `partly closed (#150): parser and CLI closed; config open` on the head side counts. Show both sides of such a row in the proposal, so that the user sees what closed.
 
 **The write.** Append ` (#<n>)` after the status words.
 
@@ -76,7 +78,7 @@ When a row's citation already names `#<n>`, skip it. A row that a writer closed 
 
 **Which ADRs.**
 
-1. **Introduced ADRs.** Find each ADR definition that the change set adds. A definition is a heading or a filename, per `.claude/references/adr-registry.md` § *Rank definitions above mentions*. An added heading line counts. A new file whose name is a definition counts. Keep each one whose status on the head side is Proposed. Propose Accepted for each one.
+1. **Introduced ADRs.** Find each ADR definition that the change set adds. A definition is a heading or a filename, per `.claude/references/adr-registry.md` § *Rank definitions above mentions*. An added heading line counts. A new file whose name is a definition counts. Keep each one whose status on the head side is Proposed. Propose Accepted for each one. Skip an ADR with any other status, such as `Rejected in #<n>`. Review reversed it, per the `documenter` skill's § *Status and lifecycle handling*.
 2. **Named ADRs.** Read the summary's `related_adrs`. A Proposed ADR there that the change set did not introduce is a named ADR. Ask the user, per named ADR, whether this merge accepts it. The default answer is no.
 
 **The write.** The `documenter` skill's § *Status and lifecycle handling* allows this edit.
@@ -103,16 +105,16 @@ Never create the doc. On a rerun, measure again from the new tip. Propose only t
 
 Run this in PR flow, after the merge. Switch to `<mainline>` first. Then run `git pull`. This section writes nothing.
 
-The caller names `#<n>` and the summary path.
+The caller names `#<n>`, `<ref>`, and the summary path.
 
-1. Read the change set from `gh pr diff <n>`. When `gh` fails, report the error and ask. Never read a failure as "all present".
+1. Read the change set from `gh pr diff <ref>`. When `gh` fails, report the error and ask. Never read a failure as "all present".
 2. Read each record on `<mainline>`:
    - **Summary citation.** The summary holds `pr: "#<n>"` and the link line.
    - **Ledger citations.** Each row that § *Ledger citations* counts in the change set cites `#<n>`.
-   - **ADR acceptance.** Each ADR that the change set introduced reads `Accepted in #<n>`. An introduced ADR that still reads Proposed is missing. Do not check named ADRs. Their default answer is no.
+   - **ADR acceptance.** Each ADR that the change set introduced reads `Accepted in #<n>`. An introduced ADR that still reads Proposed is missing. An introduced ADR with another status, such as `Rejected in #<n>`, is none expected. Do not check named ADRs. Their default answer is no.
    - **Project state doc.** The doc names `#<n>`. When the record says `none`, report "no project state doc recorded".
-3. Report each record as present, missing, or none expected. Report none expected when no row counts, no ADR was introduced, or no state doc is recorded.
-4. When a record is missing, do not write it on `<mainline>`. The caller reports it and proposes `/record-merge #<n>`.
+3. Report each record as present, missing, or none expected. Report none expected when no row counts, when no introduced ADR needs acceptance, or when no state doc is recorded.
+4. When a record is missing, do not write it on `<mainline>`. The caller reports it and proposes `/record-merge` for the PR. Name the PR by its URL or as `owner/repo#<n>`, so that `/record-merge` reads the right repo.
 
 ## Stale records
 
@@ -142,4 +144,4 @@ The records in this PR were measured against <mainline> at <sha>. If <mainline> 
 
 `<sha>` is the short SHA of `git merge-base origin/<mainline> HEAD`. Run `git fetch origin <mainline>` before you read it. When the records are current, that SHA is the tip of `origin/<mainline>`.
 
-A branch update changes `<sha>`. On the rerun after the update, read the body with `gh pr view <n> --json body`. Replace the note line only. Propose `gh pr edit <n> --body-file <file>`. Wait for the user to confirm.
+A branch update changes `<sha>`. On the rerun after the update, read the body with `gh pr view <ref> --json body`. Replace the note line only. Propose `gh pr edit <ref> --body-file <file>`. Wait for the user to confirm.
