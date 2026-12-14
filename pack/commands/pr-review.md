@@ -14,8 +14,11 @@ Drive the review-response loop for a feature whose PR is open. One `/pr-review` 
 ## Preconditions
 
 1. Read `.claude/state.md`. `Phase` is `in-review` with `PR:` set, **or** a PR is discoverable for the current branch (`gh pr view --json number`).
-2. `gh` is available and authenticated (`gh auth status`). If not, offer the **paste-in fallback**: the user pastes the review comments, the pack triages them and drafts replies for the user to post by hand. Everything below applies except Phase A's fetch and Phase D's posting.
-3. If no PR exists at all, stop and point at `/feature-merge` — the PR has to be opened before it can be reviewed.
+2. When `Active feature` is not `none`, check that the current branch matches `Active branch`. When it does not match, stop and report both branches.
+   - When the current branch is mainline, `state.md` names a lane that is not active on this branch. In PR flow, that is the last merged lane. `/feature-start` § *Preconditions* reads it as idle.
+   - In that state, propose no `review:` commit and no push. Point the user at `/feature-start` or `/fix`.
+3. `gh` is available and authenticated (`gh auth status`). If not, offer the **paste-in fallback**: the user pastes the review comments, the pack triages them and drafts replies for the user to post by hand. Everything below applies except Phase A's fetch and Phase D's posting.
+4. If no PR exists at all, stop and point at `/feature-merge` — the PR has to be opened before it can be reviewed.
 
 If `Phase: in-review` but no PR can be found, state and reality disagree. Surface both and stop; do not silently re-open a PR and do not silently reset the phase.
 
@@ -53,7 +56,11 @@ ADR-0003 chose the forge as the triage ledger — no local state — and that ch
 
 If a thread has a reply from the PR author but **no** marker, the user answered it by hand. Treat it as unhandled but say so — the user may want it skipped, and that is their call rather than an inference.
 
-Also read the active spec, the plan, and any ADRs named in their front-matter. You cannot classify a finding as "already answered by the spec" without having read the spec.
+Also read the active spec, the plan, and any ADRs named in their front-matter. You cannot classify a finding as "already answered by the spec" without having read the spec. In the fix lane (`Lane: fix`), read the fix record at `Summary:` instead of the spec and the plan.
+
+**Check for a moved mainline before triage.** Run this check on every pass while the PR is open. Run `.claude/references/landing-records.md` § *Stale records*. When the records are stale, report that `<mainline>` moved. Then propose the branch update that section names. When the user declines, say plainly that the records are measured against a moved `<mainline>`. Then continue. When the test does not run, report the error and say the records may be stale. Then continue.
+
+**Writes:** none, except the branch update when the user confirms it. That update changes branch history or content and stops this pass. Then tell the user to run `/pr-review` again.
 
 ### Phase B — Triage
 
@@ -79,8 +86,10 @@ Strict order. Each stage completes before the next begins.
 
 1. **Code fixes**, one at a time, each under the `engineer` skill's Verify discipline: tests green, lint and type-check clean, its own commit. Subject `review: <short summary>`. Stage explicitly; never `git add -A`. A review fix that cannot be brought green is not a fix — halt and surface it.
 2. **Doc amendments** — the summary's *Review notes*, and where shipped behavior changed, *What shipped*. The summary's path is `.claude/state.md`'s `Summary:` field; read it there rather than reconstructing it, since the filename carries the creation date of the invocation that wrote it. If the field is `—`, surface that and stop — a summary that cannot be located cannot be amended, and writing a second one is worse than not writing. Through the `documenter` skill, propose-before-write as always.
-3. **The findings ledger and `.claude/state.md`.** Anything accepted but deferred past this feature goes in the ledger as a `REV` row (see the documenter skill's *The findings ledger*; its location is discovered, not assumed). `state.md`'s `## Open questions` holds only what must be resolved *within this feature* — `/feature-merge` clears that section, so a finding parked there and not fixed before merge is a finding silently discarded. Remove entries whose fix just landed.
-4. **Commit the artifacts.** Stage exactly what stages 2 and 3 wrote *other than* `.claude/state.md` — the summary doc and the discovered findings-ledger path — and propose a commit. Subject: `review: findings ledger + summary`. Stage explicitly; never `git add -A`.
+
+   When an accepted finding reverses an ADR that the landing step marked `Accepted in #<n>`, propose its Status change in the same batch. The `documenter` skill's § *Status and lifecycle handling* allows that edit and names the value.
+3. **The findings ledger and `.claude/state.md`.** Anything accepted but deferred past this feature goes in the ledger as a `REV` row (see the documenter skill's *The findings ledger*; its location is discovered, not assumed). `state.md`'s `## Open questions` holds only what must be resolved *within this feature*. In PR flow, the next `/feature-start` or `/fix` clears that section. In local-merge flow, `/feature-merge` clears it. So a finding parked there and not fixed before merge is a finding silently discarded. Remove entries whose fix just landed. While `Phase: in-review`, a Status change to `closed` or `partly closed` carries `(#N)` at once. A new `open` row gets none. The `documenter` skill's *The findings ledger* owns that rule.
+4. **Commit the artifacts.** Stage exactly what stages 2 and 3 wrote *other than* `.claude/state.md` — the summary doc, the discovered findings-ledger path, and each ADR file or decisions log whose Status stage 2 changed — and propose a commit. Subject: `review: findings ledger + summary`. Stage explicitly; never `git add -A`.
 5. **Commit `.claude/state.md` alone — if stage 3 changed it.** Subject: `review: state`. Never in the same commit as stage 4, whether or not a baseline is in play. Check with `git status --porcelain .claude/state.md`; if the file is unchanged, there is no second commit and stage 6 follows stage 4 directly.
 
    **The split is unconditional; the second commit is not.** `/feature-merge` requires this split whenever a gate rerun records a `Gated baseline`, and it explains why: the discriminator excludes only `.claude/state.md`, so a combined commit puts gated content in a commit the exclusion does not account for, and the next invocation re-runs gates that already passed. `/feature-merge` owns that rule and this command does not restate it — see its *Why two commits*. What this command owns is not producing a commit shape the other command cannot consume. A conditional split ("only when a baseline is owed") puts the decision in the hands of a reader who has to know what the *other* command is going to do next; an unconditional split costs one extra commit on a metadata-only pass and cannot be got wrong.
@@ -99,11 +108,11 @@ Strict order. Each stage completes before the next begins.
 
 An earlier version of this command had replies last, reasoning that *"a reply saying 'fixed in `<sha>`' is true when it posts."* That reads as correct and is exactly backwards: the SHA is true **locally**, and the reply is a statement about the remote. Verifying the tip — rather than assuming a successful `git push` implies it — closes the remaining gap where the push reports success against a stale remote ref.
 
-**Writes:** the confirmed code fixes and doc amendments · `REV` rows in the findings ledger · `.claude/state.md`.
+**Writes:** the confirmed code fixes and doc amendments · the Status value of each ADR that review reversed · `REV` rows in the findings ledger · `.claude/state.md`.
 
 ### Phase E — Hand off
 
-One short report: items per bucket, commits made (the fixes **and** every metadata commit — say plainly when stage 5 was skipped because `.claude/state.md` did not change, rather than leaving a reader to infer a decline), replies posted, **findings recorded in the ledger** (cross-feature deferrals), items left in `state.md` Open questions (in-feature only), and threads skipped as already-answered. Keep those last two distinct — reporting a cross-feature deferral as "parked in Open questions" invites it back into a section `/feature-merge` clears.
+One short report: items per bucket, commits made (the fixes **and** every metadata commit — say plainly when stage 5 was skipped because `.claude/state.md` did not change, rather than leaving a reader to infer a decline), replies posted, **findings recorded in the ledger** (cross-feature deferrals), items left in `state.md` Open questions (in-feature only), and threads skipped as already-answered. Keep those last two distinct — reporting a cross-feature deferral as "parked in Open questions" invites it back into a section that the pack clears after the merge. In PR flow, the next `/feature-start` or `/fix` clears it. In local-merge flow, `/feature-merge` clears it.
 
 If every thread is answered and the working tree is clean, suggest re-running `/feature-merge`. New commits mean gates 1–3 need re-validation against the code that will actually merge.
 
@@ -111,15 +120,16 @@ If every thread is answered and the working tree is clean, suggest re-running `/
 
 - **Never post a reply the user has not seen.** No exceptions, no "obviously fine" replies, no batching a small acknowledgement in with a confirmed one. The user's name is on it.
 - **A review fix is still a step.** It ends in a green suite and is independently revertable. "It's just a quick review fix" is a rationalization, not an exception to the engineer skill.
-- **Never expand scope inside a PR.** Outside the spec's `owned_files` → `/checkpoint` amendment or a followup. A PR is the worst possible place to discover that a feature grew.
+- **Never expand scope inside a PR.** Outside the spec's `owned_files` (the fix record's `owned_files` in the fix lane) → `/checkpoint` amendment or a followup. A PR is the worst possible place to discover that a feature grew.
 
 ## Halt conditions
 
 Stop and surface to the user (do not auto-recover) if:
 
 - `Phase: in-review` but no PR can be found for the branch.
+- The current branch does not match `Active branch`. On mainline, point the user at `/feature-start` or `/fix`.
 - `gh` is unavailable or unauthenticated and the user declines the paste-in fallback.
-- A finding contradicts an approved spec and the user has not chosen between amending and declining.
+- A finding contradicts an approved spec (or the fix record's contract) and the user has not chosen between amending and declining.
 - A review fix cannot be brought green within the current step.
 - A failing CI check is reported on the PR. Surface it and stop — CI diagnosis is out of scope for this command.
 - The user declines the proposed batch without providing a revision.

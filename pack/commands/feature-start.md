@@ -16,12 +16,22 @@ Before doing anything visible to the user:
 
 1. Read `.claude/state.md`.
 2. Verify all of the following — if any is false, **stop and report what is missing** (do not work around it):
-   - `Active feature` is `none`.
-   - `Phase` is `idle`.
+   - `Active feature` is `none` and `Phase` is `idle`, or the state names a merged lane (see *Merged state* below).
    - Working tree is clean (`git status` reports no uncommitted changes).
    - Current branch is `main` (or the project's mainline equivalent — check `CLAUDE.md` for project conventions if `main` isn't it).
 
 If any precondition fails, surface what's blocking and stop. The most common case is an unfinished prior feature: the user resolves it (merge, abandon, or explicitly branch out) before starting the next one.
+
+**Merged state.** In PR flow, `/feature-merge` does not clear `.claude/state.md` on mainline. Between merges it still names the last merged feature. Treat that state as idle when its PR has merged, whatever its `Phase`. This check runs only when `Active feature` names a feature. When `Active feature` is `none`, skip it, make no `gh` call, and let the precondition pass. Otherwise follow these steps in order.
+
+1. Read `PR:` from `state.md`. When it is set, normalize it as `/feature-merge` § *Preconditions* describes, then run `gh pr view <normalized> --json state,mergedAt`.
+2. When `PR:` is `—`, run `gh pr list --head <Active branch> --state merged --json number,mergedAt`. The forge may have merged the PR before the landing commits were pushed.
+3. When exactly one PR has merged, treat the state as idle. Record its number and its `mergedAt` date for Phase G.
+4. When the PR is open, or no PR has merged, stop and report. Mainline should not hold an unmerged lane's state.
+5. When more than one PR has merged, list them and ask the user which one applies.
+6. When `gh` fails, ask the user whether the PR merged. Never read a failure as "not merged". Never clear the state without an answer.
+
+`/fix` cites this list as `/feature-start` § *Preconditions*.
 
 ## Run
 
@@ -102,18 +112,32 @@ If the branch already exists (because a prior `/feature-start` attempt for the s
 
 ### Phase G — State update
 
-Update `.claude/state.md`:
+Update `.claude/state.md`.
+
+When *Preconditions* took the merged path, first reset `state.md` to the idle pointer shape. Do these steps in order:
+
+1. Write a `## Last merge` entry: `<feature> (#<n>, merged <YYYY-MM-DD>)`. Take the date from `mergedAt`.
+2. Clear `PR`, `Summary`, `Gated baseline`, and `Source`.
+3. Remove the `## Completed steps` section. It lists the merged lane's steps, not this feature's.
+4. Set `## Open questions` back to `- (none)`. Its entries belong to the merged lane.
+5. Keep `## Parked features` unchanged.
+
+Then write the new feature's state:
 
 - `Active feature: <slug>`
 - `Active branch: feature/<slug>`
 - `Phase: spec-draft`
+- `Lane: feature`
+- `Source: —`
 - `Spec: <the path just written>`
 - `Plan: —`
 - `Next step: —`
 
-Leave `## Open questions` alone unless the brainstorm surfaced something deferred.
+When `state.md` lacks the `Lane:` or `Source:` line, add it. Read an absent `Lane:` as `feature` and an absent `Source:` as `—`. Name the 0.15.0 migration in the report, because that install has not applied it.
 
-**Writes:** `.claude/state.md`.
+After any reset, leave `## Open questions` alone unless the brainstorm surfaced something deferred.
+
+**Writes:** `.claude/state.md`, including the `## Last merge` entry on the merged path.
 
 ### Phase H — Commit and hand off
 

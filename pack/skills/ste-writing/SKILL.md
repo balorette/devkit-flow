@@ -8,7 +8,7 @@ description: >
 
 # STE writing
 
-When you write a durable file, apply Simplified Technical English (ASD-STE100) at about the 80% level. Do not copy the ASD dictionary. Its license forbids a copy.
+When you write a durable file, apply Simplified Technical English (ASD-STE100 Issue 9) at about the 80% level. Do not copy the ASD dictionary. Its license forbids a copy.
 
 Do not apply this style to a chat reply.
 Do not apply this style to operator UI copy.

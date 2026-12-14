@@ -205,5 +205,71 @@ class TestPreExistingBehaviour(DriftHookTestCase):
         self.assertWarns_(self.project, "tools/other.sh")
 
 
+class TestFixLaneAndBranch(DriftHookTestCase):
+    """Fix lane reads the fix record (Summary); hook is silent off the active branch."""
+
+    def make_fix_project(self, root: Path, globs=("src/**",),
+                         summary="docs/summaries/2026-12-10-demo.md", lane_line=True) -> Path:
+        make_project(root)
+        (root / "docs" / "summaries").mkdir(parents=True, exist_ok=True)
+        lane = "**Lane:** fix\n" if lane_line else ""
+        (root / ".claude" / "state.md").write_text(
+            "# Project state\n\n**Active feature:** demo\n**Active branch:** main\n"
+            f"{lane}**Phase:** building\n**Spec:** \u2014\n**Plan:** \u2014\n"
+            f"**Summary:** {summary}\n**PR:** \u2014\n",
+            encoding="utf-8",
+        )
+        if summary != "\u2014":
+            (root / summary).write_text(
+                SPEC_TEMPLATE.format(globs="\n".join(f"  - {g}" for g in globs)),
+                encoding="utf-8",
+            )
+        return root
+
+    def init_git(self, root: Path, branch: str) -> None:
+        subprocess.run(["git", "init", "-q"], cwd=str(root), check=True)
+        subprocess.run(["git", "checkout", "-q", "-b", branch], cwd=str(root), check=True)
+
+    def _state_with_branch(self, branch: str) -> None:
+        (self.project / ".claude" / "state.md").write_text(
+            STATE_TEMPLATE.format(feature="demo", spec="docs/specs/demo.md")
+            .replace("**Active branch:** main", f"**Active branch:** {branch}"),
+            encoding="utf-8",
+        )
+
+    def test_fix_lane_out_of_scope_warns(self):
+        self.make_fix_project(self.project)
+        code, err = run_hook(edit_payload(self.project, "other/out_of_scope.py"), self.project)
+        self.assertEqual(code, 0)
+        self.assertIn("devkit drift-detector", err)
+        self.assertIn("docs/summaries/2026-12-10-demo.md", err)
+
+    def test_fix_lane_in_scope_is_silent(self):
+        self.make_fix_project(self.project)
+        self.assertSilent_(self.project, "src/in_scope.py")
+
+    def test_fix_lane_without_summary_is_silent(self):
+        self.make_fix_project(self.project, summary="\u2014")
+        self.assertSilent_(self.project, "other/out_of_scope.py")
+
+    def test_fix_lane_warning_offers_feature_start(self):
+        self.make_fix_project(self.project)
+        _, err = run_hook(edit_payload(self.project, "other/out_of_scope.py"), self.project)
+        self.assertIn("/feature-start", err)
+
+    def test_missing_lane_reads_as_feature(self):
+        self.assertWarns_(self.project, "other/out_of_scope.py")
+
+    def test_other_branch_than_active_branch_is_silent(self):
+        self._state_with_branch("feature/demo")
+        self.init_git(self.project, "main")
+        self.assertSilent_(self.project, "other/out_of_scope.py")
+
+    def test_on_active_branch_still_warns(self):
+        self._state_with_branch("feature/demo")
+        self.init_git(self.project, "feature/demo")
+        self.assertWarns_(self.project, "other/out_of_scope.py")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

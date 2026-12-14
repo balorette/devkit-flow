@@ -33,7 +33,7 @@ The engineering rules (TDD discipline, SOLID checklist, Clean Architecture layer
 
 ## Workflow commands
 
-The pack's six commands cover the standard six-phase software-delivery lifecycle (Define → Plan → Build → Verify → Review → Ship). `/build` covers both Build and Verify (per-step tester + verify substep); `/feature-merge` covers Review and Ship (three gates, then either a merge proposal or a pull request); `/pr-review` covers Review again once humans and agents weigh in on the PR. The command names are the workflow vocabulary; this paragraph exists for cross-framework orientation only.
+The pack's seven workflow commands cover the standard six-phase software-delivery lifecycle (Define → Plan → Build → Verify → Review → Ship). `/build` covers both Build and Verify (per-step tester + verify substep); `/feature-merge` covers Review and Ship (three gates, then either a merge proposal or a pull request); `/fix` is the same lifecycle for a bug that an issue or ledger row already describes; `/pr-review` covers Review again once humans and agents weigh in on the PR. The command names are the workflow vocabulary; this paragraph exists for cross-framework orientation only.
 
 Available now:
 
@@ -45,7 +45,9 @@ Available now:
 
 - **`/checkpoint <description>`** — mid-feature doc-sync and amendments. Loads the documenter skill to propose (never silently apply) changes to specs, plans, ADRs, and state.md. Three modes: with a description (amendment), `/checkpoint park` (park the feature without merging), or no args (interactive: ask what changed or run a lightweight drift-reconciliation pass).
 
-- **`/feature-merge`** — close out a feature. Three gates in fixed order: (1) tests pass; (2) docs reconciliation (Pattern D + acceptance-criteria coverage); (3) security review by the `security-reviewer` subagent in fresh context. On success, documenter writes the feature summary, updates domain docs if applicable, marks any parked features as superseded, proposes the merge mechanics, waits for user confirmation, then clears state.md. Halts on any gate failure; merge is always proposed (never auto-executed).
+- **`/feature-merge`** — close out a feature. Three gates in fixed order: (1) tests pass; (2) docs reconciliation (Pattern D + acceptance-criteria coverage); (3) security review by the `security-reviewer` subagent in fresh context. On success, documenter writes the feature summary, updates domain docs if applicable, and marks any parked features as superseded. Local-merge flow: it proposes the merge mechanics, waits for user confirmation, then clears state.md and commits on mainline. PR flow: after the PR opens, it lands the records (PR citations, ADR status, the project state doc) on the feature branch. Closeout then verifies the records and makes no commit on mainline. The next `/feature-start` or `/fix` clears state.md in its own first commit. Halts on any gate failure; merge is always proposed (never auto-executed).
+
+- **`/fix <ref> [<ref> ...]`** — start a fix from an issue or a findings-ledger row. Read the sources. State a contract and wait for your confirmation. Create the fix branch and the fix record. Then run `/build` for each contract item and `/feature-merge`. No spec and no plan. When the fix needs behaviour that no source states, `/fix` stops and offers `/feature-start`.
 
 - **`/pr-review`** — intake and respond to pull-request review feedback. Fetches all three GitHub comment surfaces (inline threads, review bodies, top-level comments), classifies each finding per `.claude/references/findings-triage.md`, fixes accepted in-scope items under `engineer` discipline with their own `review:` commits, routes out-of-scope ones to `/checkpoint`, and proposes every reply as one batch — nothing posts to the PR without your confirmation. Re-runnable as comments land; skips threads already answered (`/pr-review all` re-triages everything). Only meaningful while `Phase: in-review`.
 
@@ -56,6 +58,8 @@ Project-housekeeping commands run outside the feature lifecycle. No active featu
 - **`/adopt [<area>]`** — bootstrap durable memory when an existing codebase adopts the pack. Surveys conventions (with file:line evidence) into `CLAUDE.md`'s *Project conventions*; discovers and confirms the existing domain map; writes terse baseline `docs/domains/<domain>.md` docs (each with an *as-built rationale* subsection); and — only for decisions you flag as load-bearing *and* reversible — writes ADRs. Propose-before-write throughout; `state.md` stays idle. Incremental and idempotent: the first run documents the spine, re-runs propose deltas, and an optional `<area>` scopes the pass to one subsystem. Run it once after install on a mature project, before your first `/feature-start`. Greenfield projects don't need it — memory grows feature by feature.
 
 - **`/claude-md-merge`** — interactive reconciliation between the project's `CLAUDE.md` and the canonical devkit-compliant structure (title, description, *How to read this project*, orientation reference, *Project conventions*, *When in doubt*). Detects sections that are present, semantically equivalent under a different heading, or partial; proposes section-by-section merges via the documenter skill's *propose before writing* discipline. Idempotent — a clean run on a compliant file reports "nothing to merge." Use after declining `install.sh`'s append prompt, after a pack update changed the template, or anytime an existing `CLAUDE.md` has overlapping content the installer's one-line append can't handle thoughtfully.
+
+- **`/record-merge <PR> [<PR> ...]`** — record PRs that merged outside the landing step, or backfill the records that an older lifecycle PR missed. Propose each write. Write the confirmed ones on a records branch and open one records PR. Runs no gates. Never reads or writes `.claude/state.md`, so it runs in any phase.
 
 ## Commit cadence
 
@@ -69,11 +73,15 @@ Each workflow command proposes its own commit before pausing; you confirm or dec
 | Plan approved | you flip front-matter `status` to `approved` | `approve plan: <slug>` |
 | Each plan step | end of `/build` (engineer *Commit the step and hand off*) | `step N: <step heading>` |
 | Each amendment | end of `/checkpoint` | `/checkpoint A: <description>` (or B/C/D variant) |
+| Fix branch created + fix record | end of `/fix` | `/fix: start <slug>` |
 | Summary + domain doc + state.md transition | inside `/feature-merge` | `/feature-merge: summary + state.md` |
 | PR opened (PR flow) | end of `/feature-merge` (your confirmation) | `/feature-merge: in-review (PR #<n>)` (stages `.claude/state.md` only) |
+| Records landed (PR flow) | inside `/feature-merge`, after the PR opens | `/feature-merge: land records (PR #<n>)` |
 | Each accepted review finding | end of `/pr-review` Phase D, stage 1 | `review: <short summary>` |
 | Findings ledger + state.md | end of `/pr-review` Phase D, stage 4 | `review: findings ledger + state` |
 | Merge to mainline | end of `/feature-merge` (your confirmation), or the PR merging on the forge | `Merge feature/<slug> into <mainline>` |
+| Closeout (PR flow) | `/feature-merge` after the PR merges | no commit; the next start clears `state.md` |
+| Merged PRs recorded | end of `/record-merge`, on a records branch | `/record-merge: #<n>[, #<m>]` |
 
 Two rules apply everywhere:
 
@@ -98,7 +106,7 @@ For a file in the manifest, treat findings of that shape as pack issues and repo
 
 ## Automated guards
 
-- **`doc-drift-detector` hook** (`PostToolUse`) — fires after every `Edit`, `Write`, `NotebookEdit`, or `MultiEdit` tool call. Reads the active feature's spec front-matter `owned_files` globs from `.claude/state.md`; if the edited file path matches no glob, surfaces a warning so the model can address it. Does not block; warning is informational. Resolution: amend the spec's scope via `/checkpoint <description>` if the edit belongs in the feature, or move the change to a different feature.
+- **`doc-drift-detector` hook** (`PostToolUse`) — fires after every `Edit`, `Write`, `NotebookEdit`, or `MultiEdit` tool call. Reads the active feature's spec front-matter `owned_files` globs from `.claude/state.md` (when `Lane: fix`, from the fix record); stays silent when the current branch is not `Active branch`; if the edited file path matches no glob, surfaces a warning so the model can address it. Does not block; warning is informational. Resolution: amend the spec's scope via `/checkpoint <description>` if the edit belongs in the feature, or move the change to a different feature.
 
   Install: copy `pack/hooks/doc-drift-detector.py` to `.claude/hooks/` and merge the snippet from `pack/hooks/settings.json.fragment` into `.claude/settings.json`, replacing its `{{PYTHON}}` placeholder with whatever launches Python on your machine — the hook runs under that name at every `PostToolUse`, and a name that does not resolve fails silently. The script requires only the Python 3.9+ stdlib. The devkit installer (`install.sh`) handles all of this automatically.
 
